@@ -7,8 +7,8 @@ key: VM-1
 
 ## Status & Timestamps
 
-- **Created:** 2026-12-04 20:20 · **Executed:** — · **Verified:** —
-- **Branch:** feature/VM-1-domain-core · **State:** planned · **Verification evidence:** —
+- **Created:** 2026-12-04 20:20 · **Executed:** 2026-12-04 20:50 · **Verified:** —
+- **Branch:** feature/VM-1-domain-core · **State:** in review · **Verification evidence:** 112 unit tests green, PHPStan max, Deptrac and coding style clean
 
 ## Revision History
 
@@ -194,46 +194,46 @@ Each `DOM` item is built red → green (→ refactor), one commit per step.
 - [x] PRE-03 Plan approved (Revision 1) (2026-12-04 20:31)
 
 ### Domain (DOM)
-- [ ] DOM-01 `AggregateRoot` and `DomainEvent` (SharedKernel)
-- [ ] DOM-02 `Money` (BR-01)
-- [ ] DOM-03 `Coin`, `Denomination` and `CoinSet` (BR-02, BR-03, BR-04)
-- [ ] DOM-04 `CoinCollection`
-- [ ] DOM-05 `Selector`, `Product`, `Slot` and `Inventory` (BR-07, BR-17)
-- [ ] DOM-06 `CoinTube`, `CoinTubes` and `CashBox` (BR-18)
-- [ ] DOM-07 `FewestCoinsChangeMaker`: table, greedy dead end (AC-07) and oracle (BR-12)
-- [ ] DOM-08 `VendingMachine::install`, `reconstitute` and `insertCoin` (BR-02, BR-05, BR-16)
-- [ ] DOM-09 `returnCoins` (BR-06)
-- [ ] DOM-10 `selectProduct` refusals with an untouched state (BR-08, BR-09, BR-13)
-- [ ] DOM-11 `selectProduct` success: change from inserted coins and tubes, settlement with overflow to the cash box, dispensing order (BR-10, BR-11, BR-12, BR-14, BR-15, BR-18)
-- [ ] DOM-12 `service` (BR-19, BR-20, BR-21 initial state through `install`)
-- [ ] DOM-13 Domain events recorded by every operation
-- [ ] DOM-14 `version` in the state and in `reconstitute` (prepares BR-22)
-- [ ] DOM-15 `VendingMachineRepository` interface with `CannotFindMachine` and `CannotSaveMachine` (AR-07)
+- [x] DOM-01 `AggregateRoot` and `DomainEvent` (SharedKernel) (2026-12-04 20:50)
+- [x] DOM-02 `Money` (BR-01) (2026-12-04 20:50)
+- [x] DOM-03 `Coin`, `Denomination` and `CoinSet` (BR-02, BR-03, BR-04) (2026-12-04 20:50)
+- [x] DOM-04 `CoinCollection` (2026-12-04 20:50)
+- [x] DOM-05 `Selector`, `Product`, `Slot` and `Inventory` (BR-07, BR-17) (2026-12-04 20:50)
+- [x] DOM-06 `CoinTube`, `CoinTubes` and `CashBox` (BR-18) (2026-12-04 20:50)
+- [x] DOM-07 `FewestCoinsChangeMaker`: table, greedy dead end (AC-07) and oracle (BR-12) (2026-12-04 20:50)
+- [x] DOM-08 `VendingMachine::install`, `reconstitute` and `insertCoin` (BR-02, BR-05, BR-16) (2026-12-04 20:50)
+- [x] DOM-09 `returnCoins` (BR-06) (2026-12-04 20:50)
+- [x] DOM-10 `selectProduct` refusals with an untouched state (BR-08, BR-09, BR-13) (2026-12-04 20:50)
+- [x] DOM-11 `selectProduct` success: change from inserted coins and tubes, settlement with overflow to the cash box, dispensing order (BR-10, BR-11, BR-12, BR-14, BR-15, BR-18) (2026-12-04 20:50)
+- [x] DOM-12 `service` (BR-19, BR-20, BR-21 initial state through `install`) (2026-12-04 20:50)
+- [x] DOM-13 Domain events recorded by every operation (2026-12-04 20:50)
+- [x] DOM-14 `version` in the state and in `reconstitute` (prepares BR-22) (2026-12-04 20:50)
+- [x] DOM-15 `VendingMachineRepository` interface with `CannotFindMachine` and `CannotSaveMachine` (AR-07) (2026-12-04 20:50)
 
 ### Architecture Review Items (AR)
 Each item is implemented inside the DOM item it names and checked when that item is done.
-- [ ] AR-01 Strict CQS: void aggregate commands, events record what leaves (DOM-09, DOM-11, DOM-12, DOM-13)
-- [ ] AR-02 `ServiceInstructions` value object, negative counts refused, unmentioned counts kept (DOM-12)
-- [ ] AR-03 `install` validates coin tubes against the coin set and the maximum balance (DOM-08)
-- [ ] AR-04 Settlement per denomination; non-dispensable coins to the cash box; `CoinDeposit` (DOM-06, DOM-11)
-- [ ] AR-05 Named exceptions for every internal guard; `find…(): ?T` lookups (DOM-03 to DOM-06)
-- [ ] AR-06 Version semantics documented for VM-3 (Implementation Nuances, DOM-14)
-- [ ] AR-07 Repository interface and its exceptions in the Domain; ADR 0002 corrected (DOM-15)
-- [ ] AR-08 The aggregate verifies the proposed change (DOM-11)
-- [ ] AR-09 Tie-break rationale corrected and tested with a real tie (DOM-07)
-- [ ] AR-10 Euro coin set sale at domain level (DOM-11)
-- [ ] AR-11 `ChangeMaker::makeChangeFor` (DOM-07)
-- [ ] AR-12 Strict `MachineId` and `Selector` formats (DOM-05, DOM-08)
-- [ ] AR-13 Refusal order of `selectProduct` (DOM-10)
-- [ ] AR-14 `InstallMachine` command recorded as a VM-2 follow-up (plan)
+- [x] AR-01 Strict CQS: void aggregate commands, events record what leaves (DOM-09, DOM-11, DOM-12, DOM-13) (2026-12-04 20:50)
+- [x] AR-02 `ServiceInstructions` value object, negative counts refused, unmentioned counts kept (DOM-12) (2026-12-04 20:50)
+- [x] AR-03 `install` validates coin tubes against the coin set and the maximum balance (DOM-08) (2026-12-04 20:50)
+- [x] AR-04 Settlement per denomination; non-dispensable coins to the cash box; `CoinDeposit` (DOM-06, DOM-11) (2026-12-04 20:50)
+- [x] AR-05 Named exceptions for every internal guard; `find…(): ?T` lookups (DOM-03 to DOM-06) (2026-12-04 20:50)
+- [x] AR-06 Version semantics documented for VM-3 (Implementation Nuances, DOM-14) (2026-12-04 20:50)
+- [x] AR-07 Repository interface and its exceptions in the Domain; ADR 0002 corrected (DOM-15) (2026-12-04 20:50)
+- [x] AR-08 The aggregate verifies the proposed change (DOM-11) (2026-12-04 20:50)
+- [x] AR-09 Tie-break rationale corrected and tested with a real tie (DOM-07) (2026-12-04 20:50)
+- [x] AR-10 Euro coin set sale at domain level (DOM-11) (2026-12-04 20:50)
+- [x] AR-11 `ChangeMaker::makeChangeFor` (DOM-07) (2026-12-04 20:50)
+- [x] AR-12 Strict `MachineId` and `Selector` formats (DOM-05, DOM-08) (2026-12-04 20:50)
+- [x] AR-13 Refusal order of `selectProduct` (DOM-10) (2026-12-04 20:50)
+- [x] AR-14 `InstallMachine` command recorded as a VM-2 follow-up (plan) (2026-12-04 20:50)
 
 ### Documentation (DOC)
-- [ ] DOC-01 ADR 0003, ADR 0004 and ADR 0005
+- [x] DOC-01 ADR 0003, ADR 0004 and ADR 0005 (2026-12-04 20:50)
 
 ### Verification & Closure (VER)
 - [ ] VER-01 `make qa` green in CI on the pull request
 - [ ] VER-02 Pull request review resolved and merged with `--no-ff`
 
 ### Definition of Done (DOD)
-- [ ] DOD-01 Every BR in this iteration's scope has at least one unit test that names it
-- [ ] DOD-02 AC-07 is covered by an explicit unit test
+- [x] DOD-01 Every BR in this iteration's scope has at least one unit test that names it (2026-12-04 20:50)
+- [x] DOD-02 AC-07 is covered by an explicit unit test (2026-12-04 20:50)

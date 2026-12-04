@@ -6,8 +6,10 @@ namespace App\Tests\Unit\Core\Component\Vending\Domain\Money;
 
 use App\Core\Component\Vending\Domain\Exception\CannotCreateMoney;
 use App\Core\Component\Vending\Domain\Money\Money;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
+#[Group('BR-01')]
 final class MoneyTest extends TestCase
 {
     public function test_it_keeps_the_amount_in_minor_units(): void
