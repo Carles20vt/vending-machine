@@ -8,6 +8,15 @@ This project follows a **spec-driven development** (SDD) workflow with human che
 - **Spec-anchored, for the product.** The spec stays in the repository as the living source of truth. Each acceptance criterion (`AC-nn`) is a Behat scenario with the same identifier. When a business rule changes, the spec and its tests change in the same pull request.
 - It is not *spec-as-source*: code is written and reviewed, not generated from the spec.
 
+## Test levels
+
+| Level | Tool | Scope |
+|---|---|---|
+| Unit | PHPUnit (`tests/Unit`) | value objects, domain services and aggregate invariants |
+| Integration | PHPUnit (`tests/Integration`) | use cases through the buses, repository adapters against a shared contract |
+| Acceptance | Behat (`features/`) | one scenario per acceptance criterion of the spec, through the console |
+| Architecture | Deptrac (`deptrac.yaml`) | allowed dependencies between layers, vendor-free Core |
+
 ## Iterations
 
 Each iteration is one pull request with its plan in [`docs/plans/`](plans/):
@@ -22,7 +31,7 @@ Each iteration is one pull request with its plan in [`docs/plans/`](plans/):
 
 ## Cycle of an iteration
 
-1. **Plan.** A single `plan.md` per iteration, with:
+1. **Plan.** A single plan file per iteration (`docs/plans/VM-<n>-<slug>.md`), with:
    - the quoted spec;
    - relevant facts and open questions;
    - the plan of action by layer;

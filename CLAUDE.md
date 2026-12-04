@@ -17,7 +17,7 @@ Guidance for AI coding agents working in this repository.
 - **Layers**: `Presentation → Core ← Infrastructure`. The Core never uses vendor code. Check with `make arch`.
 - **Money** is integer minor units in `Money`, never `float`.
 - **TDD**: red → green → refactor, one commit per step, on feature branches only.
-- **Human checkpoints**: stop at every checkpoint of the plan and wait for explicit approval. Never commit to `main` directly, merge without approval, rebase or force-push.
+- **Human checkpoints**: stop at every checkpoint of the plan and wait for explicit approval. Never commit to `main` directly, merge without approval, or rebase or force-push shared branches.
 - **No company names** anywhere in code, docs or commit messages.
 - Everything in the repository is written in English.
 
