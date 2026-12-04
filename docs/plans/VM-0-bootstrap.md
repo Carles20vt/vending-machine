@@ -7,8 +7,8 @@ key: VM-0
 
 ## Status & Timestamps
 
-- **Created:** 2026-12-04 19:30 · **Executed:** 2026-12-04 20:10 · **Verified:** —
-- **Branch:** feature/VM-0-bootstrap · **State:** executed · **Verification evidence:** `make qa` green locally; CI run on the pull request.
+- **Created:** 2026-12-04 19:30 · **Executed:** 2026-12-04 20:10 · **Verified:** 2026-12-04 20:19
+- **Branch:** feature/VM-0-bootstrap · **State:** complete · **Verification evidence:** `make qa` green locally and in CI (https://github.com/Carles20vt/vending-machine/actions/runs/47406854015).
 
 ## Revision History
 
@@ -94,5 +94,5 @@ No business rules are implemented in this iteration. It prepares everything the 
 - [x] PRR-12 Remove the empty `tests/Architecture`, document Deptrac as the architecture test level; add `composer validate --strict` and `composer audit` to `qa` (2026-12-04 20:17)
 
 ### Verification & Closure (VER)
-- [ ] VER-01 `make qa` green in CI on the pull request
-- [ ] VER-02 Pull request reviewed and merged with `--no-ff`
+- [x] VER-01 `make qa` green in CI on the pull request (2026-12-04 20:19)
+- [x] VER-02 Pull request reviewed (APPROVE WITH CHANGES, PRR-01..12 applied) and merged with `--no-ff` (2026-12-04 20:19)
