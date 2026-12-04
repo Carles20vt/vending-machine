@@ -1,0 +1,42 @@
+# Development process
+
+This project follows a **spec-driven development** (SDD) workflow with human checkpoints. AI agents speed up the implementation, but every decision and every step is reviewed by a human before it lands.
+
+## Spec-first and spec-anchored
+
+- **Spec-first, per iteration.** The business specification ([spec 0001](specs/0001-vending-machine.md)) and the iteration plan are written and approved before any code. The plan quotes the part of the spec it covers.
+- **Spec-anchored, for the product.** The spec stays in the repository as the living source of truth. Each acceptance criterion (`AC-nn`) is a Behat scenario with the same identifier. When a business rule changes, the spec and its tests change in the same pull request.
+- It is not *spec-as-source*: code is written and reviewed, not generated from the spec.
+
+## Iterations
+
+Each iteration is one pull request with its plan in [`docs/plans/`](plans/):
+
+| Key | Branch | Scope |
+|---|---|---|
+| VM-0 | `feature/VM-0-bootstrap` | Specification, tooling, Docker, CI, conventions and base ADRs. No business logic. |
+| VM-1 | `feature/VM-1-domain-core` | Domain model: value objects, change maker, `VendingMachine` aggregate, domain events and exceptions. |
+| VM-2 | `feature/VM-2-application` | Command and query buses, use cases, the `Dispenser` port and event publication. |
+| VM-3 | `feature/VM-3-infrastructure-cli` | Repositories with a shared contract test, optimistic concurrency, console adapter and acceptance scenarios. |
+| VM-4 | `feature/VM-4-delivery` | Final README, architecture overview, ADR review and polish. |
+
+## Cycle of an iteration
+
+1. **Plan.** A single `plan.md` per iteration, with:
+   - the quoted spec;
+   - relevant facts and open questions;
+   - the plan of action by layer;
+   - design decisions;
+   - a checklist with stable item IDs (`DOM-03`, `APP-02`…).
+
+   Changes to an approved plan are appended to its *Revision History*.
+2. **Architecture review.** A reviewer with no prior context checks the plan against the architecture rules, DDD modelling, boundaries, input validation, concurrency and the project conventions. Each finding is accepted, downgraded or rejected by the developer.
+3. **Plan approval.** Human checkpoint.
+4. **Test-driven implementation.** Each checklist item is built red → green → refactor, with a commit per step on the feature branch.
+5. **Documentation.** ADRs and the architecture overview are updated with the decisions taken.
+6. **Pull request review.** A reviewer with no prior context reviews only the diff, the spec and the plan. Accepted findings become new checklist items.
+7. **Merge.** Human checkpoint, then `git merge --no-ff` into `main`.
+
+## Why red commits are fine
+
+Failing tests are committed only on feature branches, as the visible red step of TDD. `main` only receives `--no-ff` merges of green pull requests. As a result, `git log --first-parent main` is always green and `git bisect --first-parent` keeps working.
