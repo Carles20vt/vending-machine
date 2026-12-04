@@ -48,9 +48,10 @@ final class MessengerBusFactory
         $descriptorsByMessage = [];
         foreach ($handlersByMessage as $messageClass => $handlers) {
             foreach ($handlers as $position => $handler) {
-                // Every closure is named "Closure::__invoke" and Messenger skips a
-                // handler whose name already ran; a unique alias keeps them all.
-                $descriptorsByMessage[$messageClass][] = new HandlerDescriptor($handler(...), ['alias' => (string) $position]);
+                // Messenger skips a handler whose name already handled the message.
+                // Every anonymous closure is named "Closure", and two instances of
+                // one subscriber class share a name too; the alias keeps them apart.
+                $descriptorsByMessage[$messageClass][] = new HandlerDescriptor($handler, ['alias' => (string) $position]);
             }
         }
 

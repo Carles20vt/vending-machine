@@ -17,7 +17,7 @@ final readonly class MessengerCommandBus implements CommandBus
         try {
             $this->messageBus->dispatch($command);
         } catch (HandlerFailedException $failure) {
-            throw OriginalHandlerException::of($failure);
+            throw HandlerFailure::originalExceptionOf($failure);
         }
     }
 }

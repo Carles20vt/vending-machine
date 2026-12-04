@@ -111,6 +111,41 @@ final class MessengerBusTest extends TestCase
         }
     }
 
+    public function test_an_exception_nested_three_buses_deep_reaches_the_caller_unwrapped(): void
+    {
+        $refusal = CannotFindMachine::becauseItDoesNotExist(MachineId::fromString('machine-9'));
+        $innermost = MessengerBusFactory::eventBus([
+            CoinsReturned::class => [static function () use ($refusal): void {
+                throw $refusal;
+            }],
+        ]);
+        $middle = MessengerBusFactory::commandBus([
+            SampleCommand::class => fn() => $innermost->publish($this->coinsReturned()),
+        ]);
+        $outermost = MessengerBusFactory::queryBus([
+            SampleQuery::class => static function () use ($middle): string {
+                $middle->dispatch(new SampleCommand('nested'));
+
+                return 'unreachable';
+            },
+        ]);
+
+        $this->expectExceptionObject($refusal);
+
+        $outermost->ask(new SampleQuery('nested'));
+    }
+
+    public function test_two_subscribers_of_the_same_class_both_run(): void
+    {
+        $first = new SampleSubscriber();
+        $second = new SampleSubscriber();
+        $eventBus = MessengerBusFactory::eventBus([CoinsReturned::class => [$first->onCoinsReturned(...), $second->onCoinsReturned(...)]]);
+
+        $eventBus->publish($this->coinsReturned());
+
+        self::assertSame([1, 1], [$first->received, $second->received]);
+    }
+
     private function coinsReturned(): CoinsReturned
     {
         return new CoinsReturned(MachineId::fromString('machine-1'), VendingMachineMother::coins(10));
@@ -128,4 +163,14 @@ final readonly class SampleCommand
 final readonly class SampleQuery implements Query
 {
     public function __construct(public string $question) {}
+}
+
+final class SampleSubscriber
+{
+    public int $received = 0;
+
+    public function onCoinsReturned(CoinsReturned $event): void
+    {
+        ++$this->received;
+    }
 }

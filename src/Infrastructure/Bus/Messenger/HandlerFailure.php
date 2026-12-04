@@ -12,9 +12,9 @@ use Throwable;
  * the original, named exception (ADR 0002, rule 7), so it is unwrapped here,
  * through any nesting. With several failures, the first one wins.
  */
-final class OriginalHandlerException
+final class HandlerFailure
 {
-    public static function of(HandlerFailedException $failure): Throwable
+    public static function originalExceptionOf(HandlerFailedException $failure): Throwable
     {
         $exception = $failure;
         while ($exception instanceof HandlerFailedException) {

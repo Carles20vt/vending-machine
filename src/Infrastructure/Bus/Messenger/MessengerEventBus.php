@@ -19,7 +19,7 @@ final readonly class MessengerEventBus implements EventBus
             try {
                 $this->messageBus->dispatch($event);
             } catch (HandlerFailedException $failure) {
-                throw OriginalHandlerException::of($failure);
+                throw HandlerFailure::originalExceptionOf($failure);
             }
         }
     }

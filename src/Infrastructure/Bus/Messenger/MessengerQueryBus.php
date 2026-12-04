@@ -19,7 +19,7 @@ final readonly class MessengerQueryBus implements QueryBus
         try {
             $envelope = $this->messageBus->dispatch($query);
         } catch (HandlerFailedException $failure) {
-            throw OriginalHandlerException::of($failure);
+            throw HandlerFailure::originalExceptionOf($failure);
         }
 
         return $envelope->last(HandledStamp::class)?->getResult();
