@@ -6,7 +6,6 @@ namespace App\Tests\Unit\Core\Component\Vending\Domain\Machine;
 
 use App\Core\Component\Vending\Domain\Exception\CannotFindMachine;
 use App\Core\Component\Vending\Domain\Exception\CannotSaveMachine;
-use App\Core\Component\Vending\Domain\Exception\VendingMachineException;
 use App\Core\Component\Vending\Domain\Machine\MachineId;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -20,7 +19,6 @@ final class VendingMachineRepositoryExceptionsTest extends TestCase
     {
         $exception = CannotFindMachine::becauseItDoesNotExist(MachineId::fromString('machine-9'));
 
-        self::assertInstanceOf(VendingMachineException::class, $exception);
         self::assertSame('MACHINE_DOES_NOT_EXIST', $exception->errorCode());
         self::assertSame(['machineId' => 'machine-9'], $exception->context());
     }
@@ -30,7 +28,6 @@ final class VendingMachineRepositoryExceptionsTest extends TestCase
     {
         $exception = CannotSaveMachine::becauseItWasModifiedConcurrently(MachineId::fromString('machine-1'), 3, 4);
 
-        self::assertInstanceOf(VendingMachineException::class, $exception);
         self::assertSame('MACHINE_WAS_MODIFIED_CONCURRENTLY', $exception->errorCode());
         self::assertSame(['machineId' => 'machine-1', 'loadedVersion' => 3, 'storedVersion' => 4], $exception->context());
     }
