@@ -8,6 +8,15 @@ use App\Core\Component\Vending\Domain\Machine\MachineId;
 
 final class CannotSaveMachine extends VendingMachineException
 {
+    public static function becauseItAlreadyExists(MachineId $machineId): self
+    {
+        return new self(
+            sprintf('A machine with the id %s already exists.', $machineId->toString()),
+            'MACHINE_ALREADY_EXISTS',
+            ['machineId' => $machineId->toString()],
+        );
+    }
+
     public static function becauseItWasModifiedConcurrently(MachineId $machineId, int $loadedVersion, int $storedVersion): self
     {
         return new self(

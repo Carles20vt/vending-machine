@@ -34,4 +34,12 @@ final class VendingMachineRepositoryExceptionsTest extends TestCase
         self::assertSame('MACHINE_WAS_MODIFIED_CONCURRENTLY', $exception->errorCode());
         self::assertSame(['machineId' => 'machine-1', 'loadedVersion' => 3, 'storedVersion' => 4], $exception->context());
     }
+
+    public function test_installing_an_id_that_is_already_stored_names_the_machine(): void
+    {
+        $exception = CannotSaveMachine::becauseItAlreadyExists(MachineId::fromString('machine-1'));
+
+        self::assertSame('MACHINE_ALREADY_EXISTS', $exception->errorCode());
+        self::assertSame(['machineId' => 'machine-1'], $exception->context());
+    }
 }

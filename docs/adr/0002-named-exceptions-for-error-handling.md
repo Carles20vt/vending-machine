@@ -20,13 +20,13 @@ Use **named exceptions**, organised by the action that failed.
 
    | Layer | Exceptions |
    |---|---|
-   | Domain | business rule refusals, under an abstract `VendingMachineException` (extends `\DomainException`); invalid value objects (`CannotCreateMoney`); and the repository contract (`CannotFindMachine`, `CannotSaveMachine::becauseItWasModifiedConcurrently`), because the repository interface lives in the Domain (ADR 0001) |
+   | Domain | business rule refusals, under an abstract `VendingMachineException` (extends `\DomainException`); invalid value objects (`CannotCreateMoney`); and the repository contract (`CannotFindMachine`, `CannotSaveMachine::becauseItWasModifiedConcurrently | becauseItAlreadyExists`), because the repository interface lives in the Domain (ADR 0001) |
    | Infrastructure | technical failures (I/O, network) wrapped into the port's exception, so the Core never sees storage details |
    | Presentation | `CannotParseAction::becauseTokenIsNotRecognised`; unrecognised input never reaches the Core |
 
 5. **Validate, then mutate.** The aggregate checks every invariant before changing any state. A thrown exception therefore leaves it untouched, which guarantees the atomic sale of BR-14.
 6. **One translation point.** Only the outermost adapter catches exceptions and turns them into output. `\Throwable` is never caught in the Core.
-7. **The bus does not leak.** Whatever library implements the buses (decided in VM-2), its adapter rethrows the original exception. For example, Symfony Messenger wraps handler exceptions in `HandlerFailedException`, which the adapter would unwrap. Neither the Core nor the presentation depends on the bus library.
+7. **The bus does not leak.** The buses are implemented with Symfony Messenger (ADR 0006), which wraps handler exceptions in `HandlerFailedException`. Every bus adapter unwraps it, through any nesting, and rethrows the first original exception. Neither the Core nor the presentation depends on the bus library.
 8. **Expected "no result" is not an exception.** The change maker is a pure calculation that returns `?CoinCollection`: `null` means "no combination exists". The aggregate turns that into `CannotSellProduct::becauseExactChangeIsUnavailable`, because there it breaks a business rule.
 
 ## Consequences
