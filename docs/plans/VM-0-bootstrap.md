@@ -80,18 +80,18 @@ No business rules are implemented in this iteration. It prepares everything the 
 - [x] DOC-01 Conventions, process, ADR 0001, ADR 0002, CLAUDE.md and README (2026-12-04 20:10)
 
 ### PR Review Items (PRR)
-- [ ] PRR-01 Allow Presentation → Domain in Deptrac (adapters catch domain exceptions)
-- [ ] PRR-02 Fail Deptrac on uncovered vendor dependencies; drop the dead `Redis` pattern
-- [ ] PRR-03 Fix the contradiction about `Port` in ADR 0001
-- [ ] PRR-04 Export UID/GID from the Makefile; reuse an existing group in the Dockerfile
-- [ ] PRR-05 Pre-commit hook: NUL-safe file list, clear message without `vendor/`, README note
-- [ ] PRR-06 PHPStan also analyses `config/` and the root PHP config files
-- [ ] PRR-07 Document the empty-suite switch for VM-3 (plan)
-- [ ] PRR-08 CI: read-only `permissions`; cancel in-progress runs only on pull requests
-- [ ] PRR-09 Align process.md, conventions.md and CLAUDE.md wording
-- [ ] PRR-10 ADR 0002: the Messenger detail is conditional on the bus decision (VM-2)
-- [ ] PRR-11 Composer: `php: ~8.4.0` with `config.platform.php`
-- [ ] PRR-12 Remove the empty `tests/Architecture`, document Deptrac as the architecture test level; add `composer validate --strict` and `composer audit` to `qa`
+- [x] PRR-01 Allow Presentation → Domain in Deptrac (adapters catch domain exceptions) (2026-12-04 20:17)
+- [x] PRR-02 Fail Deptrac on uncovered vendor dependencies; drop the dead `Redis` pattern (2026-12-04 20:17)
+- [x] PRR-03 Fix the contradiction about `Port` in ADR 0001 (2026-12-04 20:17)
+- [x] PRR-04 Export UID/GID from the Makefile; reuse an existing group in the Dockerfile (2026-12-04 20:17)
+- [x] PRR-05 Pre-commit hook: NUL-safe file list, clear message without `vendor/`, README note (2026-12-04 20:17)
+- [x] PRR-06 PHPStan also analyses `config/` and the root PHP config files (2026-12-04 20:17)
+- [x] PRR-07 Document the empty-suite switch for VM-3 (plan) (2026-12-04 20:17)
+- [x] PRR-08 CI: read-only `permissions`; cancel in-progress runs only on pull requests (2026-12-04 20:17)
+- [x] PRR-09 Align process.md, conventions.md and CLAUDE.md wording (2026-12-04 20:17)
+- [x] PRR-10 ADR 0002: the Messenger detail is conditional on the bus decision (VM-2) (2026-12-04 20:17)
+- [x] PRR-11 Composer: `php: ~8.4.0` with `config.platform.php` (2026-12-04 20:17)
+- [x] PRR-12 Remove the empty `tests/Architecture`, document Deptrac as the architecture test level; add `composer validate --strict` and `composer audit` to `qa` (2026-12-04 20:17)
 
 ### Verification & Closure (VER)
 - [ ] VER-01 `make qa` green in CI on the pull request
