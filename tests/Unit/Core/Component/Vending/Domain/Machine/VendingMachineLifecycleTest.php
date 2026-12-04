@@ -34,6 +34,9 @@ final class VendingMachineLifecycleTest extends TestCase
         self::assertSame([], $machine->pullDomainEvents());
     }
 
+    /**
+     * Domain side of BR-22. The repository compares and advances the version (VM-3, AC-15).
+     */
     #[Group('BR-22')]
     public function test_commands_keep_the_version_the_machine_was_loaded_at(): void
     {

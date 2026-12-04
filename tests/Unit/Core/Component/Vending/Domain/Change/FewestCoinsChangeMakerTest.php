@@ -59,6 +59,7 @@ final class FewestCoinsChangeMakerTest extends TestCase
         self::assertEquals($this->coins(10, 10, 10)->inDescendingValue(), $change?->inDescendingValue());
     }
 
+    #[Group('BR-12')]
     public function test_among_equally_short_combinations_it_prefers_larger_coins(): void
     {
         $change = new FewestCoinsChangeMaker()->makeChangeFor(Money::ofMinorUnits(4), $this->stock([3 => 5, 2 => 5, 1 => 5]));

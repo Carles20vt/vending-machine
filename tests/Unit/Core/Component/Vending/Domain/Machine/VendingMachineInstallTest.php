@@ -17,6 +17,10 @@ use PHPUnit\Framework\TestCase;
 
 final class VendingMachineInstallTest extends TestCase
 {
+    /**
+     * Domain side of BR-21: the machine starts from the state it is given.
+     * The default configuration that feeds it is proven in VM-3.
+     */
     #[Group('BR-21')]
     public function test_a_new_machine_starts_with_no_balance_an_empty_cash_box_and_version_zero(): void
     {

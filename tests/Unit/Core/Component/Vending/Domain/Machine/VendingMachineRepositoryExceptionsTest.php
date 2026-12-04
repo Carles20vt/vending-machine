@@ -23,6 +23,9 @@ final class VendingMachineRepositoryExceptionsTest extends TestCase
         self::assertSame(['machineId' => 'machine-9'], $exception->context());
     }
 
+    /**
+     * Domain side of BR-22: the refusal the repositories will raise in VM-3 (AC-15).
+     */
     #[Group('BR-22')]
     public function test_a_concurrent_modification_names_both_versions(): void
     {

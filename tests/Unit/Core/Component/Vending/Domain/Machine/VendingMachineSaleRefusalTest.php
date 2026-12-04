@@ -19,6 +19,7 @@ use PHPUnit\Framework\TestCase;
  * Every refusal leaves the whole machine untouched (BR-14) and records no event.
  * Refusal order (AR-13): unknown selector, sold out, insufficient funds, exact change.
  */
+#[Group('BR-14')]
 final class VendingMachineSaleRefusalTest extends TestCase
 {
     public function test_an_unknown_selector_is_refused(): void
