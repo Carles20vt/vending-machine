@@ -22,7 +22,7 @@ This applies to variables, parameters, properties, methods, functions, classes, 
 
 ## Errors: named exceptions
 
-An exception class is named after **the action that could not happen**. Its static named constructors start with **`because…`** and state the reason. Each constructor builds its own message from the context it receives and keeps that context available through getters.
+An exception class is named after **the action that could not happen**. Its static named constructors start with **`because…`** and state the reason. Each constructor builds its own message from the context it receives and exposes that context through `context()`.
 
 ```php
 final class CannotSellProduct extends VendingMachineException
