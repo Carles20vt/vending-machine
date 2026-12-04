@@ -32,7 +32,7 @@ final readonly class ServiceInstructions
     public function withUnits(Selector $selector, int $units): self
     {
         if ($units < 0) {
-            throw CannotServiceMachine::becauseCountIsNegative($units);
+            throw CannotServiceMachine::becauseUnitsAreNegative($selector, $units);
         }
 
         return new self(
@@ -44,7 +44,7 @@ final readonly class ServiceInstructions
     public function withCoins(Coin $coin, int $count): self
     {
         if ($count < 0) {
-            throw CannotServiceMachine::becauseCountIsNegative($count);
+            throw CannotServiceMachine::becauseCoinCountIsNegative($coin, $count);
         }
         $coinCounts = $this->coinCountsByMinorUnits;
         $coinCounts[$coin->minorUnits()] = [$coin, $count];

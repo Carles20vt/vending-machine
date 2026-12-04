@@ -34,6 +34,8 @@ final class CannotSellProduct extends VendingMachineException
 ```
 
 - Each reason exposes a stable `errorCode()`, so adapters (the CLI today, HTTP tomorrow) can translate errors without parsing messages.
+- An error code names the reason, not the action (`SLOT_QUANTITY_EXCEEDS_CAPACITY`, never `SERVICE_…`): the same reason has the same code in every exception class.
+- The facts behind a refusal are exposed through `context()`, a map of scalars.
 - The domain validates every invariant **before** changing any state, so an exception always leaves the aggregate untouched.
 - `\Throwable` is caught only at the outermost adapter, never in the Core.
 - The decision and its alternatives are recorded in [ADR 0002](adr/0002-named-exceptions-for-error-handling.md).

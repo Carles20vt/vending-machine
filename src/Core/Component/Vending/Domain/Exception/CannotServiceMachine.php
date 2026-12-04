@@ -9,12 +9,21 @@ use App\Core\Component\Vending\Domain\Product\Selector;
 
 final class CannotServiceMachine extends VendingMachineException
 {
-    public static function becauseCountIsNegative(int $count): self
+    public static function becauseUnitsAreNegative(Selector $selector, int $units): self
     {
         return new self(
-            sprintf('A service count cannot be negative, %d given.', $count),
-            'SERVICE_COUNT_IS_NEGATIVE',
-            ['count' => $count],
+            sprintf('The slot %s cannot be set to %d units.', $selector->code(), $units),
+            'SLOT_QUANTITY_IS_NEGATIVE',
+            ['selector' => $selector->code(), 'units' => $units],
+        );
+    }
+
+    public static function becauseCoinCountIsNegative(Coin $coin, int $count): self
+    {
+        return new self(
+            sprintf('The tube of %d minor units cannot be set to %d coins.', $coin->minorUnits(), $count),
+            'COIN_TUBE_COUNT_IS_NEGATIVE',
+            ['coin' => $coin->minorUnits(), 'count' => $count],
         );
     }
 
@@ -22,7 +31,7 @@ final class CannotServiceMachine extends VendingMachineException
     {
         return new self(
             sprintf('The machine has no slot under the selector %s.', $selector->code()),
-            'SERVICE_SELECTOR_IS_UNKNOWN',
+            'SELECTOR_IS_UNKNOWN',
             ['selector' => $selector->code()],
         );
     }
@@ -31,7 +40,7 @@ final class CannotServiceMachine extends VendingMachineException
     {
         return new self(
             sprintf('The machine has no coin tube for coins of %d minor units.', $coin->minorUnits()),
-            'SERVICE_COIN_HAS_NO_TUBE',
+            'COIN_HAS_NO_TUBE',
             ['coin' => $coin->minorUnits()],
         );
     }
@@ -40,7 +49,7 @@ final class CannotServiceMachine extends VendingMachineException
     {
         return new self(
             sprintf('The slot %s holds at most %d units, %d given.', $selector->code(), $capacity, $units),
-            'UNITS_EXCEED_SLOT_CAPACITY',
+            'SLOT_QUANTITY_EXCEEDS_CAPACITY',
             ['selector' => $selector->code(), 'units' => $units, 'capacity' => $capacity],
         );
     }
@@ -49,7 +58,7 @@ final class CannotServiceMachine extends VendingMachineException
     {
         return new self(
             sprintf('The tube of %d minor units holds at most %d coins, %d given.', $coin->minorUnits(), $capacity, $count),
-            'COINS_EXCEED_TUBE_CAPACITY',
+            'COIN_TUBE_COUNT_EXCEEDS_CAPACITY',
             ['coin' => $coin->minorUnits(), 'count' => $count, 'capacity' => $capacity],
         );
     }

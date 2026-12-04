@@ -13,7 +13,7 @@ Guidance for AI coding agents working in this repository.
 ## Non-negotiable rules
 
 - **Semantic names**: every name says what, never how.
-- **Named exceptions**: `CannotDoSomething::becauseReason(...)`, each with its own message, context getters and `errorCode()`.
+- **Named exceptions**: `CannotDoSomething::becauseReason(...)`, each with its own message, `errorCode()` and `context()`.
 - **Layers**: `Presentation → Core ← Infrastructure`. The Core never uses vendor code. Check with `make arch`.
 - **Money** is integer minor units in `Money`, never `float`.
 - **TDD**: red → green → refactor, one commit per step, on feature branches only.
