@@ -16,6 +16,7 @@ use App\Core\Component\Vending\Domain\Event\MachineServiced;
 use App\Core\Component\Vending\Domain\Event\ProductVended;
 use App\Core\Component\Vending\Domain\Exception\CannotInsertCoin;
 use App\Core\Component\Vending\Domain\Exception\CannotInstallMachine;
+use App\Core\Component\Vending\Domain\Exception\CannotReconstituteMachine;
 use App\Core\Component\Vending\Domain\Exception\CannotSellProduct;
 use App\Core\Component\Vending\Domain\Exception\CannotServiceMachine;
 use App\Core\Component\Vending\Domain\Money\Money;
@@ -51,25 +52,14 @@ final class VendingMachine extends AggregateRoot
         CoinTubes $coinTubes,
         Money $maximumBalance,
     ): self {
-        foreach ($coinSet->dispensableCoins() as $dispensableCoin) {
-            if (null === $coinTubes->findTubeFor($dispensableCoin)) {
-                throw CannotInstallMachine::becauseCoinHasNoTube($dispensableCoin);
-            }
-        }
-        foreach ($coinTubes->tubes() as $tube) {
-            if (!$coinSet->isDispensableAsChange($tube->coin())) {
-                throw CannotInstallMachine::becauseCoinIsNotDispensable($tube->coin());
-            }
-        }
-        if ($maximumBalance->isZero()) {
-            throw CannotInstallMachine::becauseMaximumBalanceIsNotPositive();
-        }
+        self::assertConfigurationIsConsistent($coinSet, $coinTubes, $maximumBalance, CannotInstallMachine::class);
 
         return new self($id, $coinSet, $inventory, $coinTubes, CashBox::empty(), CoinCollection::empty(), $maximumBalance, 0);
     }
 
     /**
-     * Rebuilds a machine from storage. It records no events.
+     * Rebuilds a machine from storage. It records no events, and it refuses a
+     * state that breaks an invariant, because every machine is loaded this way.
      */
     public static function reconstitute(
         MachineId $id,
@@ -81,6 +71,19 @@ final class VendingMachine extends AggregateRoot
         Money $maximumBalance,
         int $version,
     ): self {
+        self::assertConfigurationIsConsistent($coinSet, $coinTubes, $maximumBalance, CannotReconstituteMachine::class);
+        foreach ($insertedCoins->distinctCoins() as $insertedCoin) {
+            if (!$coinSet->accepts($insertedCoin)) {
+                throw CannotReconstituteMachine::becauseInsertedCoinIsNotAccepted($insertedCoin);
+            }
+        }
+        if ($insertedCoins->total()->isGreaterThan($maximumBalance)) {
+            throw CannotReconstituteMachine::becauseBalanceExceedsMaximum($insertedCoins->total(), $maximumBalance);
+        }
+        if ($version < 0) {
+            throw CannotReconstituteMachine::becauseVersionIsNegative($version);
+        }
+
         return new self($id, $coinSet, $inventory, $coinTubes, $cashBox, $insertedCoins, $maximumBalance, $version);
     }
 
@@ -213,6 +216,34 @@ final class VendingMachine extends AggregateRoot
     public function version(): int
     {
         return $this->version;
+    }
+
+    /**
+     * Only dispensable coins have a tube, every one of them has one (BR-04),
+     * and the maximum balance is positive. Installing and reconstituting share
+     * these rules but report them with their own exception class.
+     *
+     * @param class-string<CannotInstallMachine|CannotReconstituteMachine> $refusal
+     */
+    private static function assertConfigurationIsConsistent(
+        CoinSet $coinSet,
+        CoinTubes $coinTubes,
+        Money $maximumBalance,
+        string $refusal,
+    ): void {
+        foreach ($coinSet->dispensableCoins() as $dispensableCoin) {
+            if (null === $coinTubes->findTubeFor($dispensableCoin)) {
+                throw $refusal::becauseCoinHasNoTube($dispensableCoin);
+            }
+        }
+        foreach ($coinTubes->tubes() as $tube) {
+            if (!$coinSet->isDispensableAsChange($tube->coin())) {
+                throw $refusal::becauseCoinIsNotDispensable($tube->coin());
+            }
+        }
+        if ($maximumBalance->isZero()) {
+            throw $refusal::becauseMaximumBalanceIsNotPositive();
+        }
     }
 
     /**

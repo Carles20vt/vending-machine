@@ -7,7 +7,9 @@ namespace App\Tests\Unit\Core\Component\Vending\Domain\Exception;
 use App\Core\Component\Vending\Domain\Coin\Coin;
 use App\Core\Component\Vending\Domain\Exception\CannotCreateCoinTube;
 use App\Core\Component\Vending\Domain\Exception\CannotCreateSlot;
+use App\Core\Component\Vending\Domain\Exception\CannotInsertCoin;
 use App\Core\Component\Vending\Domain\Exception\CannotInstallMachine;
+use App\Core\Component\Vending\Domain\Exception\CannotReconstituteMachine;
 use App\Core\Component\Vending\Domain\Exception\CannotReplaceCoinTube;
 use App\Core\Component\Vending\Domain\Exception\CannotSellProduct;
 use App\Core\Component\Vending\Domain\Exception\CannotServiceMachine;
@@ -36,6 +38,7 @@ final class ErrorCodeTest extends TestCase
         ]];
         yield 'coin without a tube' => ['COIN_HAS_NO_TUBE', [
             CannotInstallMachine::becauseCoinHasNoTube($dime),
+            CannotReconstituteMachine::becauseCoinHasNoTube($dime),
             CannotServiceMachine::becauseCoinHasNoTube($dime),
             CannotReplaceCoinTube::becauseCoinHasNoTube($dime),
         ]];
@@ -55,11 +58,17 @@ final class ErrorCodeTest extends TestCase
             CannotCreateCoinTube::becauseCountIsNegative($dime, -1),
             CannotServiceMachine::becauseCoinCountIsNegative($dime, -1),
         ]];
+        yield 'coin outside the coin set' => ['COIN_DENOMINATION_IS_NOT_ACCEPTED', [
+            CannotInsertCoin::becauseDenominationIsNotAccepted($dime),
+            CannotReconstituteMachine::becauseInsertedCoinIsNotAccepted($dime),
+        ]];
         yield 'coin with a tube but not dispensable' => ['COIN_IS_NOT_DISPENSABLE', [
             CannotInstallMachine::becauseCoinIsNotDispensable($dime),
+            CannotReconstituteMachine::becauseCoinIsNotDispensable($dime),
         ]];
         yield 'maximum balance not positive' => ['MAXIMUM_BALANCE_IS_NOT_POSITIVE', [
             CannotInstallMachine::becauseMaximumBalanceIsNotPositive(),
+            CannotReconstituteMachine::becauseMaximumBalanceIsNotPositive(),
         ]];
     }
 
