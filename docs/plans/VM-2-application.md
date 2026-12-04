@@ -7,8 +7,8 @@ key: VM-2
 
 ## Status & Timestamps
 
-- **Created:** 2026-12-04 23:30 · **Executed:** 2026-12-05 00:02 · **Verified:** —
-- **Branch:** feature/VM-2-application · **State:** in review · **Verification evidence:** 137 unit and 40 integration tests green, PHPStan max, Deptrac 0 violations and 0 uncovered, coding style clean
+- **Created:** 2026-12-04 23:30 · **Executed:** 2026-12-05 00:02 · **Verified:** 2026-12-05 00:14
+- **Branch:** feature/VM-2-application · **State:** complete · **Verification evidence:** 137 unit and 40 integration tests green, PHPStan max, Deptrac 0 violations and 0 uncovered, coding style clean; CI "Quality gates" green on PR #3
 
 ## Revision History
 
@@ -192,8 +192,8 @@ Namespace root: `App\Core\Component\Vending\Application` (abbreviated `Applicati
 - [x] PRR-07 Nested unwrapping tested (2026-12-05 00:13)
 - [x] PRR-08 Docs match the code (2026-12-05 00:13)
 
-- [ ] VER-01 `make qa` green in CI on the pull request
-- [ ] VER-02 Pull request review resolved and merged with `--no-ff`
+- [x] VER-01 `make qa` green in CI on the pull request (2026-12-05 00:14)
+- [x] VER-02 Pull request review resolved and merged with `--no-ff` (2026-12-05 00:14)
 
 ### Definition of Done (DOD)
 - [x] DOD-01 Deptrac proves the Core has no vendor dependency (2026-12-05 00:02)
