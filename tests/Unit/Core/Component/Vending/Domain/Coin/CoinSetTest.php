@@ -8,11 +8,13 @@ use App\Core\Component\Vending\Domain\Coin\Coin;
 use App\Core\Component\Vending\Domain\Coin\CoinSet;
 use App\Core\Component\Vending\Domain\Coin\Denomination;
 use App\Core\Component\Vending\Domain\Exception\CannotDefineCoinSet;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 final class CoinSetTest extends TestCase
 {
-    public function test_it_accepts_only_its_denominations_b_r_02(): void
+    #[Group('BR-02')]
+    public function test_it_accepts_only_its_denominations(): void
     {
         $coinSet = $this->challengeCoinSet();
 
@@ -22,7 +24,8 @@ final class CoinSetTest extends TestCase
         self::assertFalse($coinSet->accepts(Coin::ofMinorUnits(200)));
     }
 
-    public function test_each_denomination_states_whether_it_can_be_dispensed_as_change_b_r_04(): void
+    #[Group('BR-04')]
+    public function test_each_denomination_states_whether_it_can_be_dispensed_as_change(): void
     {
         $coinSet = $this->challengeCoinSet();
 
@@ -39,7 +42,8 @@ final class CoinSetTest extends TestCase
         );
     }
 
-    public function test_another_coin_set_is_only_another_configuration_b_r_03(): void
+    #[Group('BR-03')]
+    public function test_another_coin_set_is_only_another_configuration(): void
     {
         $euroCoinSet = CoinSet::of(
             ...array_map(
