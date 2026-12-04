@@ -20,7 +20,9 @@ RUN apk add --no-cache --virtual .build-deps $PHPIZE_DEPS linux-headers \
 
 COPY --from=composer /usr/bin/composer /usr/bin/composer
 
-RUN addgroup -g "${GID}" app && adduser -D -u "${UID}" -G app app
+# Reuse the group when the GID already exists in the image (e.g. GID 20 on macOS).
+RUN getent group "${GID}" > /dev/null || addgroup -g "${GID}" app \
+    && adduser -D -u "${UID}" -G "$(getent group "${GID}" | cut -d: -f1)" app
 
 ENV COMPOSER_CACHE_DIR=/tmp/composer-cache
 

@@ -2,6 +2,11 @@
 # To run on the host instead (PHP 8.4 + Composer installed): make <target> RUN=
 RUN ?= docker compose run --rm --no-deps app
 
+# The dev image runs as the host user, so files written to the bind mount
+# keep the host ownership.
+export HOST_UID := $(shell id -u)
+export HOST_GID := $(shell id -g)
+
 .DEFAULT_GOAL := help
 
 .PHONY: help build install test test-unit test-integration test-acceptance coverage stan cs cs-fix arch qa hooks
