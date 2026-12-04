@@ -1,0 +1,138 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Core\Component\Vending\Domain\Machine;
+
+use App\Core\Component\Vending\Domain\Cash\CashBox;
+use App\Core\Component\Vending\Domain\Cash\CoinTubes;
+use App\Core\Component\Vending\Domain\Coin\Coin;
+use App\Core\Component\Vending\Domain\Coin\CoinCollection;
+use App\Core\Component\Vending\Domain\Coin\CoinSet;
+use App\Core\Component\Vending\Domain\Event\CoinInserted;
+use App\Core\Component\Vending\Domain\Exception\CannotInsertCoin;
+use App\Core\Component\Vending\Domain\Exception\CannotInstallMachine;
+use App\Core\Component\Vending\Domain\Money\Money;
+use App\Core\Component\Vending\Domain\Product\Inventory;
+use App\Core\SharedKernel\AggregateRoot;
+
+/**
+ * The vending machine aggregate: the consistency boundary of the balance,
+ * the inventory, the coin tubes and the cash box.
+ *
+ * Every command validates all its rules before changing any state, so a
+ * refusal always leaves the machine untouched (ADR 0002). Commands return
+ * nothing (strict CQS); what leaves the machine is recorded in domain events.
+ */
+final class VendingMachine extends AggregateRoot
+{
+    private function __construct(
+        private readonly MachineId $id,
+        private readonly CoinSet $coinSet,
+        private Inventory $inventory,
+        private CoinTubes $coinTubes,
+        private CashBox $cashBox,
+        private CoinCollection $insertedCoins,
+        private readonly Money $maximumBalance,
+        private readonly int $version,
+    ) {}
+
+    public static function install(
+        MachineId $id,
+        CoinSet $coinSet,
+        Inventory $inventory,
+        CoinTubes $coinTubes,
+        Money $maximumBalance,
+    ): self {
+        foreach ($coinSet->dispensableCoins() as $dispensableCoin) {
+            if (null === $coinTubes->findTubeFor($dispensableCoin)) {
+                throw CannotInstallMachine::becauseCoinHasNoTube($dispensableCoin);
+            }
+        }
+        foreach ($coinTubes->tubes() as $tube) {
+            if (!$coinSet->isDispensableAsChange($tube->coin())) {
+                throw CannotInstallMachine::becauseCoinIsNotDispensable($tube->coin());
+            }
+        }
+        if ($maximumBalance->isZero()) {
+            throw CannotInstallMachine::becauseMaximumBalanceIsNotPositive();
+        }
+
+        return new self($id, $coinSet, $inventory, $coinTubes, CashBox::empty(), CoinCollection::empty(), $maximumBalance, 0);
+    }
+
+    /**
+     * Rebuilds a machine from storage. It records no events.
+     */
+    public static function reconstitute(
+        MachineId $id,
+        CoinSet $coinSet,
+        Inventory $inventory,
+        CoinTubes $coinTubes,
+        CashBox $cashBox,
+        CoinCollection $insertedCoins,
+        Money $maximumBalance,
+        int $version,
+    ): self {
+        return new self($id, $coinSet, $inventory, $coinTubes, $cashBox, $insertedCoins, $maximumBalance, $version);
+    }
+
+    public function insertCoin(Coin $coin): void
+    {
+        if (!$this->coinSet->accepts($coin)) {
+            throw CannotInsertCoin::becauseDenominationIsNotAccepted($coin);
+        }
+        $newBalance = $this->balance()->add($coin->value());
+        if ($newBalance->isGreaterThan($this->maximumBalance)) {
+            throw CannotInsertCoin::becauseMaximumBalanceWouldBeExceeded($this->balance(), $this->maximumBalance, $coin);
+        }
+
+        $this->insertedCoins = $this->insertedCoins->with($coin);
+        $this->record(new CoinInserted($this->id, $coin, $newBalance));
+    }
+
+    public function id(): MachineId
+    {
+        return $this->id;
+    }
+
+    public function coinSet(): CoinSet
+    {
+        return $this->coinSet;
+    }
+
+    public function balance(): Money
+    {
+        return $this->insertedCoins->total();
+    }
+
+    public function insertedCoins(): CoinCollection
+    {
+        return $this->insertedCoins;
+    }
+
+    public function inventory(): Inventory
+    {
+        return $this->inventory;
+    }
+
+    public function coinTubes(): CoinTubes
+    {
+        return $this->coinTubes;
+    }
+
+    public function cashBox(): CashBox
+    {
+        return $this->cashBox;
+    }
+
+    public function maximumBalance(): Money
+    {
+        return $this->maximumBalance;
+    }
+
+    public function version(): int
+    {
+        return $this->version;
+    }
+}
