@@ -1,0 +1,65 @@
+# Conventions
+
+Rules every contributor (human or AI agent) follows in this repository. Pull request reviews check them.
+
+## Language
+
+- Code, comments, documentation and commit messages are written in English.
+- The domain vocabulary is the ubiquitous language of [spec 0001](specs/0001-vending-machine.md#glossary-ubiquitous-language). Use the same terms in code (`CoinTube`, `CashBox`, `Slot`, `Selector`), never synonyms.
+
+## Semantic naming
+
+Every name says **what** something is or does, never **how** it is implemented.
+
+| Instead of | Write |
+|---|---|
+| `$dpResult`, `$arr`, `$tmp` | `$changeToReturn`, `$insertedCoins` |
+| `runDynamicProgramming()` | `findFewestCoinsFor()` |
+| `MachineJsonHelper` | `JsonFileVendingMachineRepository` |
+| `testCase3()` | `test_it_refuses_the_sale_when_exact_change_is_unavailable()` |
+
+This applies to variables, parameters, properties, methods, functions, classes, interfaces, enums, tests and files.
+
+## Errors: named exceptions
+
+An exception class is named after **the action that could not happen**. Its static named constructors start with **`because…`** and state the reason. Each constructor builds its own message from the context it receives and keeps that context available through getters.
+
+```php
+final class CannotSellProduct extends VendingMachineException
+{
+    public static function becauseProductIsSoldOut(Selector $selector): self { /* … */ }
+
+    public static function becauseFundsAreInsufficient(Money $balance, Money $price): self { /* … */ }
+}
+```
+
+- Each reason exposes a stable `errorCode()`, so adapters (the CLI today, HTTP tomorrow) can translate errors without parsing messages.
+- The domain validates every invariant **before** changing any state, so an exception always leaves the aggregate untouched.
+- `\Throwable` is caught only at the outermost adapter, never in the Core.
+- The decision and its alternatives are recorded in [ADR 0002](adr/0002-named-exceptions-for-error-handling.md).
+
+## PHP style
+
+- `declare(strict_types=1);` in every file; classes are `final` unless designed for extension. Value objects are `final readonly`.
+- No `float` for money: amounts are integer minor units wrapped in `Money`.
+- Coding style is PER-CS 3.0, enforced by PHP-CS-Fixer (`make cs`, `make cs-fix`).
+- PHPStan runs at level `max` with strict rules (`make stan`). Do not add baseline entries or `@phpstan-ignore` without a justified comment.
+
+## Architecture
+
+- The layers and their allowed dependencies are described in [ADR 0001](adr/0001-explicit-architecture.md) and enforced by Deptrac (`make arch`).
+- The Core (`src/Core`) never depends on a framework or on a vendor library.
+
+## Tests
+
+- Test method names are sentences in `snake_case` that describe the behaviour: `test_it_…`.
+- Acceptance scenarios are named after the acceptance criterion they cover (`AC-03`), so every criterion of the spec traces to a test.
+
+## Git
+
+- `main` only receives `--no-ff` merges from pull requests, and every merge is green: `git log --first-parent main` is always buildable.
+- Feature branches are named `feature/VM-<n>-<slug>`.
+- Commit messages follow `VM-<n>: <imperative summary>`, or `VM-<n> <ITEM> <red|green|refactor>: <summary>` for test-driven steps.
+- A failing test may be committed on a feature branch as the TDD red step. The pre-commit hook therefore lints and checks style but does not run tests.
+- No rebases or force-pushes on shared branches.
+- Never reference company names in code, documentation or commits.

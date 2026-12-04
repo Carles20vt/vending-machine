@@ -1,0 +1,22 @@
+#!/bin/sh
+# Runs on the host before each commit: syntax lint and coding style of the
+# staged PHP files. Tests are not run here on purpose, so that a failing
+# test can be committed on a feature branch (TDD red step).
+# Requires PHP 8.4 on the host and `make install` (vendor/).
+set -e
+
+if [ ! -x vendor/bin/php-cs-fixer ]; then
+    echo "pre-commit: vendor/ is missing, run 'make install' first." >&2
+    exit 1
+fi
+
+# NUL-separated list, so file names with spaces are handled.
+if [ -z "$(git diff --cached --name-only --diff-filter=ACMR -z -- '*.php' | tr -d '\0')" ]; then
+    exit 0
+fi
+
+git diff --cached --name-only --diff-filter=ACMR -z -- '*.php' \
+    | xargs -0 -n 1 php -l > /dev/null
+
+git diff --cached --name-only --diff-filter=ACMR -z -- '*.php' \
+    | xargs -0 vendor/bin/php-cs-fixer check --config=.php-cs-fixer.dist.php --path-mode=intersection --
