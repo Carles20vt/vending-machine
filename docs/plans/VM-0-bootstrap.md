@@ -17,7 +17,7 @@ key: VM-0
 - **Requested:** initial plan, approved together with spec 0001.
 - **Result:** scope and checklist below.
 
-### Revision 2 — 2026-12-04 20:40
+### Revision 2 — 2026-12-04 20:15
 
 - **Requested:** pull request review (APPROVE WITH CHANGES), PRR-01 to PRR-12, all accepted. PRR-05 and PRR-11 are accepted in part.
 - **Result:** added the *PR Review Items* section. Moved the `failOnEmptyTestSuite` switch from VM-1 to VM-3 (PRR-07). Added follow-ups for `bin/` coverage, image pinning and CI caching.
