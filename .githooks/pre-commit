@@ -1,0 +1,14 @@
+#!/bin/sh
+# Runs on the host before each commit: syntax lint and coding style of the
+# staged PHP files. Tests are not run here on purpose, so that a failing
+# test can be committed on a feature branch (TDD red step).
+set -e
+
+staged_php_files=$(git diff --cached --name-only --diff-filter=ACMR -- '*.php')
+[ -z "$staged_php_files" ] && exit 0
+
+for file in $staged_php_files; do
+    php -l "$file" > /dev/null
+done
+
+vendor/bin/php-cs-fixer check --config=.php-cs-fixer.dist.php --path-mode=intersection -- $staged_php_files
