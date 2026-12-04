@@ -17,6 +17,11 @@ key: VM-0
 - **Requested:** initial plan, approved together with spec 0001.
 - **Result:** scope and checklist below.
 
+### Revision 2 — 2026-12-04 20:40
+
+- **Requested:** pull request review (APPROVE WITH CHANGES), PRR-01 to PRR-12, all accepted. PRR-05 and PRR-11 are accepted in part.
+- **Result:** added the *PR Review Items* section. Moved the `failOnEmptyTestSuite` switch from VM-1 to VM-3 (PRR-07). Added follow-ups for `bin/` coverage, image pinning and CI caching.
+
 ## Description
 
 No business rules are implemented in this iteration. It prepares everything the business iterations need:
@@ -30,7 +35,7 @@ No business rules are implemented in this iteration. It prepares everything the 
 ## Relevant Facts
 
 - Behat 4 reads its configuration only from `behat.php` or `behat.dist.php`. YAML configuration is no longer loaded.
-- PHPUnit 13 fails on empty test suites by default. `failOnEmptyTestSuite="false"` is set until the first tests land in VM-1, where it is switched back.
+- PHPUnit 13 fails on empty test suites by default. `failOnEmptyTestSuite="false"` is set until every suite has tests: the integration suite only gets tests in VM-3, so it is switched back there (PRR-07).
 - Deptrac and PHP-CS-Fixer caches are written under `var/cache/`, which is ignored by git.
 
 ## Plan of Action
@@ -52,7 +57,10 @@ No business rules are implemented in this iteration. It prepares everything the 
 - The production image stage is added in VM-3, together with the console entry point it runs.
 
 ### Follow-ups (not this PR)
-- Switch PHPUnit back to `failOnEmptyTestSuite="true"` in VM-1.
+- VM-3: switch PHPUnit back to `failOnEmptyTestSuite="true"` (PRR-07).
+- VM-3: add `bin/` to PHPStan and to the PHP-CS-Fixer finder when the console entry point exists (PRR-06).
+- Later: pin base images and actions to digests or SHAs, and add Composer and Docker layer caching to CI (PRR-11, part not taken).
+- Later: check only the staged content in the pre-commit hook (PRR-05, part not taken).
 
 ## Implementation Checklist
 
@@ -70,6 +78,20 @@ No business rules are implemented in this iteration. It prepares everything the 
 
 ### Documentation (DOC)
 - [x] DOC-01 Conventions, process, ADR 0001, ADR 0002, CLAUDE.md and README (2026-12-04 20:10)
+
+### PR Review Items (PRR)
+- [ ] PRR-01 Allow Presentation → Domain in Deptrac (adapters catch domain exceptions)
+- [ ] PRR-02 Fail Deptrac on uncovered vendor dependencies; drop the dead `Redis` pattern
+- [ ] PRR-03 Fix the contradiction about `Port` in ADR 0001
+- [ ] PRR-04 Export UID/GID from the Makefile; reuse an existing group in the Dockerfile
+- [ ] PRR-05 Pre-commit hook: NUL-safe file list, clear message without `vendor/`, README note
+- [ ] PRR-06 PHPStan also analyses `config/` and the root PHP config files
+- [ ] PRR-07 Document the empty-suite switch for VM-3 (plan)
+- [ ] PRR-08 CI: read-only `permissions`; cancel in-progress runs only on pull requests
+- [ ] PRR-09 Align process.md, conventions.md and CLAUDE.md wording
+- [ ] PRR-10 ADR 0002: the Messenger detail is conditional on the bus decision (VM-2)
+- [ ] PRR-11 Composer: `php: ~8.4.0` with `config.platform.php`
+- [ ] PRR-12 Remove the empty `tests/Architecture`, document Deptrac as the architecture test level; add `composer validate --strict` and `composer audit` to `qa`
 
 ### Verification & Closure (VER)
 - [ ] VER-01 `make qa` green in CI on the pull request
