@@ -44,16 +44,24 @@ final class ServiceInstructionsTest extends TestCase
 
     public function test_negative_units_are_refused(): void
     {
-        $this->expectExceptionObject(CannotServiceMachine::becauseCountIsNegative(-1));
-
-        ServiceInstructions::none()->withUnits(Selector::fromCode('WATER'), -1);
+        try {
+            ServiceInstructions::none()->withUnits(Selector::fromCode('WATER'), -1);
+            self::fail('Negative units were expected to be refused.');
+        } catch (CannotServiceMachine $refusal) {
+            self::assertSame('SLOT_QUANTITY_IS_NEGATIVE', $refusal->errorCode());
+            self::assertSame(['selector' => 'WATER', 'units' => -1], $refusal->context());
+        }
     }
 
     public function test_a_negative_coin_count_is_refused(): void
     {
-        $this->expectExceptionObject(CannotServiceMachine::becauseCountIsNegative(-2));
-
-        ServiceInstructions::none()->withCoins(Coin::ofMinorUnits(25), -2);
+        try {
+            ServiceInstructions::none()->withCoins(Coin::ofMinorUnits(25), -2);
+            self::fail('A negative coin count was expected to be refused.');
+        } catch (CannotServiceMachine $refusal) {
+            self::assertSame('COIN_TUBE_COUNT_IS_NEGATIVE', $refusal->errorCode());
+            self::assertSame(['coin' => 25, 'count' => -2], $refusal->context());
+        }
     }
 
     /**
