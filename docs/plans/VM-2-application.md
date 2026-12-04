@@ -8,7 +8,7 @@ key: VM-2
 ## Status & Timestamps
 
 - **Created:** 2026-12-04 23:30 · **Executed:** 2026-12-05 00:02 · **Verified:** —
-- **Branch:** feature/VM-2-application · **State:** in review · **Verification evidence:** 137 unit and 28 integration tests green, PHPStan max, Deptrac 0 violations and 0 uncovered, coding style clean
+- **Branch:** feature/VM-2-application · **State:** in review · **Verification evidence:** 137 unit and 40 integration tests green, PHPStan max, Deptrac 0 violations and 0 uncovered, coding style clean
 
 ## Revision History
 
@@ -28,6 +28,16 @@ key: VM-2
   - Subscribers live in `Application\Subscriber\` (AR-10).
   - Checklist completed (AR-11).
   - Plan approved.
+
+### Revision 2 — 2026-12-05 00:13
+
+- **Requested:** pull request review (APPROVE WITH CHANGES, 0 🛑 · 4 ⚠️ · 4 💡). All findings PRR-01 to PRR-08 accepted by the developer.
+- **Result:**
+  - Saving a loaded machine whose id is not stored throws `CannotFindMachine` (PRR-01).
+  - `ServiceMachine` carries lists of pairs, so a selector such as `11` reaches the domain's validation (PRR-02).
+  - A save conflict dispenses nothing for every operation, and invalid input never loads the machine; both checked by mutation (PRR-03, PRR-04).
+  - Accurate alias comment; `HandlerFailure::originalExceptionOf`; nested unwrapping proven on hand-built failures (PRR-05 to PRR-07).
+  - ADR 0006, ADR 0002 and this plan match the code (PRR-08).
 
 ## Table of Contents
 
@@ -60,7 +70,7 @@ Quoted from spec 0001; this text is never edited. This iteration turns the domai
 | Q1 | Where are domain events published? | In each command handler, explicitly: load, run the command, `save`, then `eventBus->publish(...$machine->pullDomainEvents())`. It reads top to bottom and makes "publish after save" visible. A bus middleware would hide it. |
 | Q2 | Which repository do the integration tests of VM-2 use? | Bring the **in-memory repository** forward into this iteration (`Infrastructure/Persistence/InMemory`), storing **copies** and checking the version, so the conflict path (AC-15) can already be exercised. The JSON file adapter and the shared contract test stay in VM-3. |
 | Q3 | What does the `Dispenser` port look like? | `Core/Component/Vending/Application/Port/Dispenser` with `dispenseProduct(Selector)`, `dispenseCoins(CoinCollection)` (change and returned coins, in descending value) and `handOverCollectedCash(CoinCollection)` (service). It speaks domain types; the console adapter formats them (VM-3). |
-| Q4 | What do commands carry? | Primitives only, as `final readonly` classes: `InstallMachine`, `InsertCoin(machineId, coinMinorUnits)`, `SelectProduct(machineId, selectorCode)`, `ReturnCoins(machineId)`, `ServiceMachine(machineId, unitsBySelectorCode, coinCountsByMinorUnits)`. |
+| Q4 | What do commands carry? | Primitives only, as `final readonly` classes: `InstallMachine`, `InsertCoin(machineId, coinMinorUnits)`, `SelectProduct(machineId, selectorCode)`, `ReturnCoins(machineId)`, `ServiceMachine(machineId, slotUnits, coinTubeCounts)` as lists of pairs (PRR-02). |
 | Q5 | What does the status query return? | `GetMachineStatus(machineId)` → `MachineStatusView`, a `final readonly` read model of primitives (balance, inserted coins, slots with name, price, quantity and capacity, tubes with count and capacity, cash box coins). The handler maps the aggregate's read accessors and calls no command (a direct read view). |
 | Q6 | How are the buses wired in VM-2? | A small factory in `Infrastructure/Bus/Messenger` builds the three Messenger buses from a handler map. The Symfony DI container arrives with the console in VM-3, so VM-2 adds only `symfony/messenger` as a runtime dependency. |
 | Q7 | Besides the `Dispenser` subscriber, any other subscriber? | No. The `Dispenser` subscriber is the real one the design needs; a sales log or a low-stock alert is a documented evolution (ADR 0006). |
@@ -119,7 +129,8 @@ Namespace root: `App\Core\Component\Vending\Application` (abbreviated `Applicati
 - `Persistence\InMemory\InMemoryVendingMachineRepository`: stores state and reconstitutes on `get`; version 0 = new; version check; stores version + 1 (Q2, AR-01, AR-02).
 
 ### Tests
-- Unit: `DispenseWhatLeavesTheMachine` with a `Dispenser` spy (order of BR-15); `MachineStatusView` mapping.
+- Unit: `DispenseWhatLeavesTheMachine` with a `Dispenser` spy (order of BR-15).
+- Integration: `GetMachineStatus` through the query bus, mapping to `MachineStatusView` (PRR-08).
 - Integration (`tests/Integration`), through the real Messenger buses, the in-memory repository and a `Dispenser` spy:
   - each use case end to end: what is saved and what is dispensed (AC-01, AC-02, AC-03, AC-10 as the main paths);
   - a refused command dispenses nothing and saves nothing (AC-04, AC-06, AC-11, AC-17);
@@ -171,6 +182,16 @@ Namespace root: `App\Core\Component\Vending\Application` (abbreviated `Applicati
 - [x] DOC-02 ADR 0002 rule 7 and the iterations table of `process.md` updated (AR-11) (2026-12-05 00:02)
 
 ### Verification & Closure (VER)
+### Pull Request Review Items (PRR)
+- [x] PRR-01 A loaded machine whose id is not stored cannot be saved (2026-12-05 00:13)
+- [x] PRR-02 `ServiceMachine` takes lists of pairs (2026-12-05 00:13)
+- [x] PRR-03 Save conflicts dispense nothing for every operation (2026-12-05 00:13)
+- [x] PRR-04 Invalid input never loads the machine (2026-12-05 00:13)
+- [x] PRR-05 Accurate alias comment, no redundant conversion (2026-12-05 00:13)
+- [x] PRR-06 `HandlerFailure::originalExceptionOf` (2026-12-05 00:13)
+- [x] PRR-07 Nested unwrapping tested (2026-12-05 00:13)
+- [x] PRR-08 Docs match the code (2026-12-05 00:13)
+
 - [ ] VER-01 `make qa` green in CI on the pull request
 - [ ] VER-02 Pull request review resolved and merged with `--no-ff`
 
