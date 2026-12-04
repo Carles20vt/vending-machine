@@ -8,6 +8,7 @@ use App\Core\Component\Vending\Domain\Coin\Coin;
 use App\Core\Component\Vending\Domain\Coin\CoinCollection;
 use App\Core\Component\Vending\Domain\Exception\CannotDefineCoinTubes;
 use App\Core\Component\Vending\Domain\Exception\CannotRemoveCoins;
+use App\Core\Component\Vending\Domain\Exception\CannotReplaceCoinTube;
 
 /**
  * The coin tubes of the machine, one per dispensable denomination.
@@ -39,8 +40,14 @@ final readonly class CoinTubes
         return $this->tubesByMinorUnits[$coin->minorUnits()] ?? null;
     }
 
+    /**
+     * Replaces the tube of the same coin. The set of tubes is fixed at installation.
+     */
     public function with(CoinTube $tube): self
     {
+        if (null === $this->findTubeFor($tube->coin())) {
+            throw CannotReplaceCoinTube::becauseCoinHasNoTube($tube->coin());
+        }
         $tubesByMinorUnits = $this->tubesByMinorUnits;
         $tubesByMinorUnits[$tube->coin()->minorUnits()] = $tube;
 

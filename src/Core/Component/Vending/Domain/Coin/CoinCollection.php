@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Component\Vending\Domain\Coin;
 
+use App\Core\Component\Vending\Domain\Exception\CannotCreateCoinCollection;
 use App\Core\Component\Vending\Domain\Exception\CannotRemoveCoins;
 use App\Core\Component\Vending\Domain\Money\Money;
 use Closure;
@@ -36,7 +37,11 @@ final readonly class CoinCollection
 
     public static function ofCount(Coin $coin, int $count): self
     {
-        return self::of(...array_fill(0, max(0, $count), $coin));
+        if ($count < 0) {
+            throw CannotCreateCoinCollection::becauseCountIsNegative($coin, $count);
+        }
+
+        return self::of(...array_fill(0, $count, $coin));
     }
 
     public function with(Coin $coin): self

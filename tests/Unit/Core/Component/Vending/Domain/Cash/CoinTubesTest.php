@@ -76,7 +76,7 @@ final class CoinTubesTest extends TestCase
         self::assertSame(9, $tubes->findTubeFor(Coin::ofMinorUnits(5))?->count());
         self::assertSame(
             [25, 5],
-            array_map(static fn(CoinTube $tube): int => $tube->coin()->minorUnits(), array_values($tubes->tubes())),
+            array_map(static fn(CoinTube $tube): int => $tube->coin()->minorUnits(), $tubes->tubes()),
         );
     }
 
