@@ -12,10 +12,12 @@ use App\Core\Component\Vending\Domain\Coin\CoinCollection;
 use App\Core\Component\Vending\Domain\Coin\CoinSet;
 use App\Core\Component\Vending\Domain\Event\CoinInserted;
 use App\Core\Component\Vending\Domain\Event\CoinsReturned;
+use App\Core\Component\Vending\Domain\Event\MachineServiced;
 use App\Core\Component\Vending\Domain\Event\ProductVended;
 use App\Core\Component\Vending\Domain\Exception\CannotInsertCoin;
 use App\Core\Component\Vending\Domain\Exception\CannotInstallMachine;
 use App\Core\Component\Vending\Domain\Exception\CannotSellProduct;
+use App\Core\Component\Vending\Domain\Exception\CannotServiceMachine;
 use App\Core\Component\Vending\Domain\Money\Money;
 use App\Core\Component\Vending\Domain\Product\Inventory;
 use App\Core\Component\Vending\Domain\Product\Selector;
@@ -133,6 +135,39 @@ final class VendingMachine extends AggregateRoot
         $this->settleSale($change);
         $this->inventory = $this->inventory->with($slot->withOneUnitLess());
         $this->record(new ProductVended($this->id, $selector, $price, $change));
+    }
+
+    /**
+     * Sets the counts it mentions, empties the cash box and keeps the balance
+     * (BR-19, BR-20). The new state is built aside and only assigned once every
+     * instruction is valid, so a refusal changes nothing.
+     */
+    public function service(ServiceInstructions $instructions): void
+    {
+        $inventory = $this->inventory;
+        foreach ($instructions->unitsBySelector() as $selector => $units) {
+            $slot = $inventory->findSlotFor($selector)
+                ?? throw CannotServiceMachine::becauseSelectorIsUnknown($selector);
+            if ($units > $slot->capacity()) {
+                throw CannotServiceMachine::becauseUnitsExceedSlotCapacity($selector, $units, $slot->capacity());
+            }
+            $inventory = $inventory->with($slot->withQuantity($units));
+        }
+        $coinTubes = $this->coinTubes;
+        foreach ($instructions->coinCountsByCoin() as $coin => $count) {
+            $tube = $coinTubes->findTubeFor($coin)
+                ?? throw CannotServiceMachine::becauseCoinHasNoTube($coin);
+            if ($count > $tube->capacity()) {
+                throw CannotServiceMachine::becauseCoinsExceedTubeCapacity($coin, $count, $tube->capacity());
+            }
+            $coinTubes = $coinTubes->with($tube->withCount($count));
+        }
+        $collectedCash = $this->cashBox->coins();
+
+        $this->inventory = $inventory;
+        $this->coinTubes = $coinTubes;
+        $this->cashBox = $this->cashBox->emptied();
+        $this->record(new MachineServiced($this->id, $collectedCash));
     }
 
     public function id(): MachineId
