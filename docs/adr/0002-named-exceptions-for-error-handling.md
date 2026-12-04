@@ -20,8 +20,7 @@ Use **named exceptions**, organised by the action that failed.
 
    | Layer | Exceptions |
    |---|---|
-   | Domain | business rule refusals, under an abstract `VendingMachineException` (extends `\DomainException`), and invalid value objects (`CannotCreateMoney`) |
-   | Application / ports | `CannotFindMachine`, `CannotSaveMachine::becauseItWasModifiedConcurrently` |
+   | Domain | business rule refusals, under an abstract `VendingMachineException` (extends `\DomainException`); invalid value objects (`CannotCreateMoney`); and the repository contract (`CannotFindMachine`, `CannotSaveMachine::becauseItWasModifiedConcurrently`), because the repository interface lives in the Domain (ADR 0001) |
    | Infrastructure | technical failures (I/O, network) wrapped into the port's exception, so the Core never sees storage details |
    | Presentation | `CannotParseAction::becauseTokenIsNotRecognised`; unrecognised input never reaches the Core |
 
