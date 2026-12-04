@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Infrastructure\Persistence\InMemory;
 
+use App\Core\Component\Vending\Domain\Cash\CashBox;
 use App\Core\Component\Vending\Domain\Coin\Coin;
+use App\Core\Component\Vending\Domain\Coin\CoinCollection;
 use App\Core\Component\Vending\Domain\Exception\CannotFindMachine;
 use App\Core\Component\Vending\Domain\Exception\CannotSaveMachine;
 use App\Core\Component\Vending\Domain\Machine\MachineId;
+use App\Core\Component\Vending\Domain\Machine\VendingMachine;
 use App\Core\Component\Vending\Domain\Money\Money;
 use App\Infrastructure\Persistence\InMemory\InMemoryVendingMachineRepository;
 use App\Tests\Unit\Core\Component\Vending\Domain\Machine\VendingMachineMother;
@@ -90,5 +93,23 @@ final class InMemoryVendingMachineRepositoryTest extends TestCase
         self::assertNotSame($machine, $loaded);
         self::assertSame([], $this->repository->get(MachineId::fromString('machine-1'))->pullDomainEvents());
         self::assertTrue($this->repository->get(MachineId::fromString('machine-1'))->balance()->equals(Money::ofMinorUnits(25)));
+    }
+
+    public function test_a_loaded_machine_whose_id_is_not_stored_cannot_be_saved(): void
+    {
+        $machineFromElsewhere = VendingMachine::reconstitute(
+            MachineId::fromString('machine-7'),
+            VendingMachineMother::challengeCoinSet(),
+            VendingMachineMother::inventory(['WATER' => 1]),
+            VendingMachineMother::coinTubes([25 => 0, 10 => 0, 5 => 0]),
+            CashBox::empty(),
+            CoinCollection::empty(),
+            Money::ofMinorUnits(500),
+            7,
+        );
+
+        $this->expectExceptionObject(CannotFindMachine::becauseItDoesNotExist(MachineId::fromString('machine-7')));
+
+        $this->repository->save($machineFromElsewhere);
     }
 }
