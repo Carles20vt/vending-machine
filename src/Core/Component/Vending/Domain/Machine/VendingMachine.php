@@ -10,6 +10,7 @@ use App\Core\Component\Vending\Domain\Coin\Coin;
 use App\Core\Component\Vending\Domain\Coin\CoinCollection;
 use App\Core\Component\Vending\Domain\Coin\CoinSet;
 use App\Core\Component\Vending\Domain\Event\CoinInserted;
+use App\Core\Component\Vending\Domain\Event\CoinsReturned;
 use App\Core\Component\Vending\Domain\Exception\CannotInsertCoin;
 use App\Core\Component\Vending\Domain\Exception\CannotInstallMachine;
 use App\Core\Component\Vending\Domain\Money\Money;
@@ -89,6 +90,17 @@ final class VendingMachine extends AggregateRoot
 
         $this->insertedCoins = $this->insertedCoins->with($coin);
         $this->record(new CoinInserted($this->id, $coin, $newBalance));
+    }
+
+    public function returnCoins(): void
+    {
+        if ($this->insertedCoins->isEmpty()) {
+            return;
+        }
+
+        $returnedCoins = $this->insertedCoins;
+        $this->insertedCoins = CoinCollection::empty();
+        $this->record(new CoinsReturned($this->id, $returnedCoins));
     }
 
     public function id(): MachineId
