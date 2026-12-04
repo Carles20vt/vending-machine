@@ -93,7 +93,11 @@ final class VendingMachineCommandsTest extends TestCase
         $application->insert(100);
         $application->select('WATER');
 
-        $application->commandBus->dispatch(new ServiceMachine(VendingApplication::MACHINE_ID, ['WATER' => 10], [25 => 20]));
+        $application->commandBus->dispatch(new ServiceMachine(
+            VendingApplication::MACHINE_ID,
+            [['selector' => 'WATER', 'units' => 10]],
+            [['minorUnits' => 25, 'count' => 20]],
+        ));
 
         $machine = $this->storedMachine($application);
         self::assertSame(['product WATER', 'coin 25', 'coin 10', 'collected cash 100'], $application->dispenser->handedOut());
@@ -144,6 +148,17 @@ final class VendingMachineCommandsTest extends TestCase
         $application = $this->installedApplication();
 
         $this->assertRefusedWithoutEffects($application, CannotCreateSelector::class, static fn() => $application->select('get-water'));
+    }
+
+    public function test_a_numeric_selector_in_a_service_is_refused_as_an_invalid_selector(): void
+    {
+        $application = $this->installedApplication();
+
+        $this->assertRefusedWithoutEffects(
+            $application,
+            CannotCreateSelector::class,
+            static fn() => $application->commandBus->dispatch(new ServiceMachine(VendingApplication::MACHINE_ID, [['selector' => '11', 'units' => 1]], [])),
+        );
     }
 
     #[Group('BR-22')]
