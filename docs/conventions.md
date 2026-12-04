@@ -22,7 +22,7 @@ This applies to variables, parameters, properties, methods, functions, classes, 
 
 ## Errors: named exceptions
 
-An exception class is named after **the action that could not happen**. Its static named constructors start with **`because…`** and state the reason. Each constructor builds its own message from the context it receives and keeps that context available through getters.
+An exception class is named after **the action that could not happen**. Its static named constructors start with **`because…`** and state the reason. Each constructor builds its own message from the context it receives and exposes that context through `context()`.
 
 ```php
 final class CannotSellProduct extends VendingMachineException
@@ -34,6 +34,8 @@ final class CannotSellProduct extends VendingMachineException
 ```
 
 - Each reason exposes a stable `errorCode()`, so adapters (the CLI today, HTTP tomorrow) can translate errors without parsing messages.
+- An error code names the reason, not the action (`SLOT_QUANTITY_EXCEEDS_CAPACITY`, never `SERVICE_…`): the same reason has the same code in every exception class.
+- The facts behind a refusal are exposed through `context()`, a map of scalars.
 - The domain validates every invariant **before** changing any state, so an exception always leaves the aggregate untouched.
 - `\Throwable` is caught only at the outermost adapter, never in the Core.
 - The decision and its alternatives are recorded in [ADR 0002](adr/0002-named-exceptions-for-error-handling.md).

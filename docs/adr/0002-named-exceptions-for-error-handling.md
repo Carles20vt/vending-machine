@@ -14,14 +14,13 @@ The use cases follow command–query separation, so **commands return nothing** 
 Use **named exceptions**, organised by the action that failed.
 
 1. **Class name = the action that could not happen**: `CannotInsertCoin`, `CannotSellProduct`, `CannotServiceMachine`, `CannotFindMachine`, `CannotSaveMachine`, `CannotParseAction`.
-2. **Static named constructors start with `because…` and state the reason**: `CannotSellProduct::becauseProductIsSoldOut(Selector $selector)`, `CannotSellProduct::becauseFundsAreInsufficient(Money $balance, Money $price)`. Each constructor builds its own message and keeps the context available through getters.
-3. **Each reason has a stable error code** (`errorCode()`), so the console adapter, and later an HTTP adapter (409, 422…), can translate it without depending on message text.
+2. **Static named constructors start with `because…` and state the reason**: `CannotSellProduct::becauseProductIsSoldOut(Selector $selector)`, `CannotSellProduct::becauseFundsAreInsufficient(Money $balance, Money $price)`. Each constructor builds its own message and exposes the facts behind it through `context()`, a map of scalars that any adapter can log or serialise.
+3. **Each reason has a stable error code** (`errorCode()`), so the console adapter, and later an HTTP adapter (409, 422…), can translate it without depending on message text. The code names the **reason, not the action**, because the class already names the action: the same reason has the same code wherever it happens (`SELECTOR_IS_UNKNOWN` for a sale and for a service).
 4. **Ownership by layer:**
 
    | Layer | Exceptions |
    |---|---|
-   | Domain | business rule refusals, under an abstract `VendingMachineException` (extends `\DomainException`), and invalid value objects (`CannotCreateMoney`) |
-   | Application / ports | `CannotFindMachine`, `CannotSaveMachine::becauseItWasModifiedConcurrently` |
+   | Domain | business rule refusals, under an abstract `VendingMachineException` (extends `\DomainException`); invalid value objects (`CannotCreateMoney`); and the repository contract (`CannotFindMachine`, `CannotSaveMachine::becauseItWasModifiedConcurrently`), because the repository interface lives in the Domain (ADR 0001) |
    | Infrastructure | technical failures (I/O, network) wrapped into the port's exception, so the Core never sees storage details |
    | Presentation | `CannotParseAction::becauseTokenIsNotRecognised`; unrecognised input never reaches the Core |
 
