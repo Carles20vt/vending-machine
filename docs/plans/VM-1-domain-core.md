@@ -7,8 +7,8 @@ key: VM-1
 
 ## Status & Timestamps
 
-- **Created:** 2026-12-04 20:20 · **Executed:** 2026-12-04 20:50 · **Verified:** —
-- **Branch:** feature/VM-1-domain-core · **State:** in review · **Verification evidence:** 132 unit tests green, PHPStan max, Deptrac and coding style clean
+- **Created:** 2026-12-04 20:20 · **Executed:** 2026-12-04 20:50 · **Verified:** 2026-12-04 23:18
+- **Branch:** feature/VM-1-domain-core · **State:** complete · **Verification evidence:** 132 unit tests green, PHPStan max, Deptrac and coding style clean; CI "Quality gates" green on PR #2
 
 ## Revision History
 
@@ -255,8 +255,8 @@ Each item is implemented inside the DOM item it names and checked when that item
 - [x] PRR-06 ADR 0004 figures and plan names match the code (2026-12-04 21:20)
 - [x] PRR-07 Test groups match what each test proves (2026-12-04 21:20)
 
-- [ ] VER-01 `make qa` green in CI on the pull request
-- [ ] VER-02 Pull request review resolved and merged with `--no-ff`
+- [x] VER-01 `make qa` green in CI on the pull request (2026-12-04 23:18)
+- [x] VER-02 Pull request review resolved and merged with `--no-ff` (2026-12-04 23:18)
 
 ### Definition of Done (DOD)
 - [x] DOD-01 Every BR in this iteration's scope has at least one unit test that names it (2026-12-04 20:50)
