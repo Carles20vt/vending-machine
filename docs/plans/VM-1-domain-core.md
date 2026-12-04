@@ -8,9 +8,26 @@ key: VM-1
 ## Status & Timestamps
 
 - **Created:** 2026-12-04 20:20 · **Executed:** — · **Verified:** —
-- **Branch:** feature/VM-1-domain-core · **State:** draft · **Verification evidence:** —
+- **Branch:** feature/VM-1-domain-core · **State:** planned · **Verification evidence:** —
 
 ## Revision History
+
+### Revision 1 — 2026-12-04 20:31
+
+- **Requested:** answers to Q1–Q6 and the architecture review (APPROVE WITH CHANGES, 0 🛑 · 7 ⚠️ · 7 💡). All findings AR-01 to AR-14 accepted.
+- **Result:**
+  - Q1 changes to strict CQS (AR-01): aggregate commands return nothing, and domain events drive the `Dispenser` through an application subscriber (VM-2).
+  - `service()` takes a `ServiceInstructions` value object (AR-02).
+  - `install` validates the coin tubes against the coin set (AR-03).
+  - The settlement is specified per denomination (AR-04).
+  - Every internal guard gets a named exception (AR-05).
+  - The repository owns the version (AR-06).
+  - The repository interface and its exceptions move into this iteration and into the Domain (AR-07).
+  - The proposed change is verified (AR-08); the tie-break is corrected and tested (AR-09).
+  - Euro coin set unit test (AR-10); the port is renamed to `makeChangeFor` (AR-11).
+  - Strict `MachineId` and `Selector` formats (AR-12); refusal order fixed (AR-13).
+  - `InstallMachine` command planned for VM-2 (AR-14).
+  - Plan approved.
 
 ## Table of Contents
 
@@ -54,7 +71,24 @@ Quoted from spec 0001; this text is never edited. This iteration covers the doma
 
 ## Implementation Nuances
 
-(Filled in with the developer's answers to Q1–Q6.)
+- **Q1 → strict CQS (revised after AR-01).** Aggregate commands (`insertCoin`, `returnCoins`, `selectProduct`, `service`) return nothing. What leaves the machine is recorded in the domain events:
+  - `ProductVended` carries the product and the change;
+  - `CoinsReturned` carries the coins;
+  - `MachineServiced` carries the collected cash.
+
+  In VM-2 an application subscriber reacts to them and drives the `Dispenser` port, **after** the state is saved. A sale that fails to save (for example on a concurrency conflict) dispenses nothing.
+- **Q2 → agreed.** `selectProduct(Selector $selector, ChangeMaker $changeMaker)`. The aggregate verifies the proposed change (AR-08).
+- **Q3 → agreed, specified per denomination (AR-04):**
+  1. the change search runs over the coin tubes plus the inserted **dispensable** coins;
+  2. the coins kept are the inserted coins minus the change, netted per denomination;
+  3. the change is withdrawn from the tubes only for what the inserted coins do not cover;
+  4. each kept coin goes to its tube while there is room, the rest to the cash box;
+  5. non-dispensable coins (the 1) always go to the cash box.
+- **Q4 → agreed.** No timestamps in events. ADR 0005 records Vernon's `occurredOn` and a Clock port as the alternative not taken.
+- **Q5 → agreed.** `Selector('WATER')`, format `^[A-Z][A-Z0-9_]*$` (AR-12).
+- **Q6 → agreed rule, corrected rationale (AR-09).** When several combinations have the same number of coins, prefer larger denominations first. It is deterministic, so tests can assert exact coins. Tested with a real tie: coin set {0.01, 0.02, 0.03}, amount 0.04, expect `0.03, 0.01` (not `0.02, 0.02`).
+- **Refusal order of `selectProduct` (AR-13):** unknown selector → sold out → insufficient funds → exact change unavailable.
+- **Version (AR-06):** the aggregate carries the version it was loaded at. The repository compares it with the stored one on save, rejects a mismatch and stores the next version. Every use case loads, modifies and saves, so the instance is not reused after a save. The in-memory repository stores copies, never the shared instance, so the conflict test (AC-15) is meaningful.
 
 ## Plan of Action
 
@@ -69,72 +103,85 @@ Namespace root: `App\Core\Component\Vending\Domain` (abbreviated `Domain\` below
 - `Coin\Coin`: a physical coin identified by its positive value (`Money`). Equality by value.
 - `Coin\Denomination`: a `Coin` plus `isDispensableAsChange`.
 - `Coin\CoinSet`: the accepted denominations. Methods: `accepts(Coin)`, `isDispensableAsChange(Coin)`, `dispensableCoins()`. It rejects empty or duplicate definitions.
-- `Coin\CoinCollection`: an immutable multiset of coins. Methods: `with`, `withAll`, `without(CoinCollection)`, `total(): Money`, `count`, `countOf(Coin)`, `isEmpty`, `inDescendingValue(): list<Coin>`.
+- `Coin\CoinCollection`: an immutable multiset of coins. Methods: `with`, `withAll`, `without(CoinCollection)` (throws `CannotRemoveCoins::becauseTheyAreNotInTheCollection`), `total(): Money`, `count`, `countOf(Coin)`, `isEmpty`, `contains(CoinCollection)`, `inDescendingValue(): list<Coin>`.
 
 ### Domain: products
-- `Product\Selector`: a non-empty, upper-case code (`WATER`).
-- `Product\Product`: a name and a positive price.
-- `Product\Slot`: a product, a quantity and a capacity. `withQuantity` respects the capacity; `withOneUnitLess` refuses when empty.
-- `Product\Inventory`: the slots by selector. Methods: `slotFor(Selector)` (throws for an unknown selector), `with(Slot)`.
+- `Product\Selector`: a code matching `^[A-Z][A-Z0-9_]*$` (`WATER`). Otherwise it throws `CannotCreateSelector::becauseFormatIsInvalid`.
+- `Product\Product`: a non-empty name and a positive price.
+- `Product\Slot`: a selector, a product, a quantity and a capacity. Invalid values throw `CannotCreateSlot::becauseQuantityIsNegative | becauseQuantityExceedsCapacity | becauseCapacityIsNotPositive`. Methods: `withQuantity`, `withOneUnitLess`, `isEmpty`.
+- `Product\Inventory`: the slots by selector. Methods: `findSlotFor(Selector): ?Slot` (the caller decides the exception), `with(Slot)`. Repeated selectors throw `CannotDefineInventory::becauseSelectorIsRepeated`.
 
 ### Domain: cash handling
-- `Cash\CoinTube`: a dispensable denomination, a count and a capacity. Methods: `roomLeft`, `withCount`, `withCoinsAdded`, `withCoinsRemoved`.
-- `Cash\CoinTubes`: the tubes by denomination. Methods: `availableCoins(): CoinCollection`, `withdraw(CoinCollection)`, `deposit(CoinCollection): CoinDeposit` (the updated tubes plus the overflow).
+- `Cash\CoinTube`: a coin, a count and a capacity. Invalid values throw `CannotCreateCoinTube::becauseCountIsNegative | becauseCountExceedsCapacity | becauseCapacityIsNotPositive`. Methods: `roomLeft`, `withCount`.
+- `Cash\CoinTubes`: the tubes by coin. Methods: `findTubeFor(Coin): ?CoinTube`, `availableCoins(): CoinCollection`, `withdraw(CoinCollection)`, `deposit(CoinCollection): CoinDeposit`.
+- `Cash\CoinDeposit`: `final readonly`, the updated `CoinTubes` plus the `CoinCollection` that did not fit (the overflow).
 - `Cash\CashBox`: the collected coins. Methods: `withCoins`, `collected(): CoinCollection`, `emptied()`.
 
 ### Domain: change
-- `Change\ChangeMaker` (interface): `findFewestCoinsFor(Money $amount, CoinCollection $availableCoins): ?CoinCollection`. It returns `null` when no combination exists (ADR 0002, rule 8).
+- `Change\ChangeMaker` (interface): `makeChangeFor(Money $amount, CoinCollection $availableCoins): ?CoinCollection` (AR-11: the port names the intent, the policy belongs to the implementation). It returns `null` when no combination exists (ADR 0002, rule 8).
 - `Change\FewestCoinsChangeMaker`: an exact search over bounded stock (dynamic programming over amount × denomination with limited counts). Tie-break as in Q6.
 
 ### Domain: the aggregate
-- `Machine\MachineId`: a non-empty string identity.
+- `Machine\MachineId`: matches `^[a-z0-9][a-z0-9-]{0,63}$`, because it becomes a file name or storage key in VM-3 (AR-12). Otherwise it throws `CannotCreateMachineId::becauseFormatIsInvalid`.
+- `Machine\ServiceInstructions`: `final readonly`, the units by `Selector` and the coins by `Coin` to set. Negative counts throw `CannotServiceMachine::becauseCountIsNegative`. Slots and tubes not mentioned keep their count (AR-02).
+- `Machine\VendingMachineRepository` (interface, AR-07): `get(MachineId): VendingMachine` (throws `CannotFindMachine::becauseItDoesNotExist`) and `save(VendingMachine): void` (throws `CannotSaveMachine::becauseItWasModifiedConcurrently`).
 - `Machine\VendingMachine` (`AggregateRoot`):
   - **State**: `MachineId`, `CoinSet`, `Inventory`, `CoinTubes`, `CashBox`, the inserted coins (`CoinCollection`), the maximum balance (`Money`) and `version` (int).
-  - `install(MachineId, CoinSet, Inventory, CoinTubes, Money $maximumBalance)`: a new machine with an empty cash box and version 0.
+  - `install(MachineId, CoinSet, Inventory, CoinTubes, Money $maximumBalance)`: a new machine with an empty cash box and version 0. It refuses (AR-03) when a dispensable coin has no tube, a tube exists for a coin that is not dispensable, or the maximum balance is not positive (`CannotInstallMachine::because…`).
   - `reconstitute(...)`: the full state including the version; records no events.
   - `insertCoin(Coin)`: BR-02, BR-05, BR-16. Records `CoinInserted`.
-  - `returnCoins(): CoinCollection`: BR-06. Records `CoinsReturned` when the balance is not empty.
-  - `selectProduct(Selector, ChangeMaker): Sale`: BR-08 to BR-15, BR-18. Validates everything first, then settles. Records `ProductVended`.
-  - `service(array<string,int> $unitsBySelector, array<int,int> $coinsByDenomination): CoinCollection`: BR-19, BR-20. Validates every capacity first, then sets the counts and returns the collected cash box. Records `MachineServiced`.
+  - `returnCoins(): void`: BR-06. Records `CoinsReturned` when the balance is not empty.
+  - `selectProduct(Selector, ChangeMaker): void`: BR-08 to BR-15, BR-18. Validates everything first in the order of AR-13, verifies the proposed change (AR-08: it adds up to the change due and its coins are available, otherwise `CannotSellProduct::becauseProposedChangeIsInvalid`), then settles as in Q3. Records `ProductVended` with the change in dispensing order (BR-15).
+  - `service(ServiceInstructions): void`: BR-19, BR-20. Validates every selector, coin and capacity first, then sets the counts and empties the cash box. Records `MachineServiced` with the collected coins.
   - Read accessors for queries and repositories: `id()`, `balance()`, `insertedCoins()`, `inventory()`, `coinTubes()`, `cashBox()`, `version()`.
-- `Machine\Sale`: `final readonly`, a `Product` plus the change (`CoinCollection`); the dispensing order follows BR-15.
 
 ### Domain: events (`Event\`)
 - `CoinInserted(MachineId, Coin, Money $balance)`, `CoinsReturned(MachineId, CoinCollection)`, `ProductVended(MachineId, Selector, Money $price, CoinCollection $change)`, `MachineServiced(MachineId, CoinCollection $collectedCash)`.
 
 ### Domain: exceptions (`Exception\`, ADR 0002)
 - `VendingMachineException` (abstract, extends `\DomainException`, `errorCode()`).
+- Value objects and collections (AR-05):
+  - `CannotCreateMachineId::becauseFormatIsInvalid`;
+  - `CannotCreateSlot::because…`;
+  - `CannotCreateCoinTube::because…`;
+  - `CannotDefineInventory::becauseSelectorIsRepeated`;
+  - `CannotRemoveCoins::becauseTheyAreNotInTheCollection`;
+  - `CannotCreateProduct::becauseNameIsEmpty | becausePriceIsNotPositive`.
+- `CannotInstallMachine::becauseCoinHasNoTube | becauseCoinIsNotDispensable | becauseMaximumBalanceIsNotPositive` (AR-03).
+- Repository (AR-07, moved from Application to Domain): `CannotFindMachine::becauseItDoesNotExist`, `CannotSaveMachine::becauseItWasModifiedConcurrently`.
 - `CannotCreateMoney::becauseAmountIsNegative`.
 - `CannotCreateCoin::becauseValueIsNotPositive`.
 - `CannotDefineCoinSet::becauseItIsEmpty | becauseDenominationIsRepeated`.
-- `CannotCreateSelector::becauseItIsEmpty`.
-- `CannotCreateProduct::becausePriceIsNotPositive`.
+- `CannotCreateSelector::becauseFormatIsInvalid`.
 - `CannotInsertCoin::becauseDenominationIsNotAccepted | becauseMaximumBalanceWouldBeExceeded`.
-- `CannotSellProduct::becauseSelectorIsUnknown | becauseProductIsSoldOut | becauseFundsAreInsufficient | becauseExactChangeIsUnavailable`.
-- `CannotServiceMachine::becauseSelectorIsUnknown | becauseDenominationHasNoCoinTube | becauseSlotCapacityWouldBeExceeded | becauseCoinTubeCapacityWouldBeExceeded`.
+- `CannotSellProduct::becauseSelectorIsUnknown | becauseProductIsSoldOut | becauseFundsAreInsufficient | becauseExactChangeIsUnavailable | becauseProposedChangeIsInvalid`.
+- `CannotServiceMachine::becauseSelectorIsUnknown | becauseCoinHasNoTube | becauseCountIsNegative | becauseSlotCapacityWouldBeExceeded | becauseCoinTubeCapacityWouldBeExceeded`.
 
 ### Tests (`tests/Unit/Core/Component/Vending/Domain`, mirroring `src/`)
 - A unit test per value object and collection.
 - `FewestCoinsChangeMakerTest`:
   - a table of cases;
   - the explicit greedy dead end (AC-07);
+  - a real tie, to pin the deterministic tie-break (AR-09);
   - a seeded **oracle test** against an exhaustive search on small random stocks: same existence, same minimum count.
-- `VendingMachineTest`: one test (or data set) per business rule, named after the behaviour and referencing `BR-nn` in its data-set name.
+- `VendingMachineTest`: one test (or data set) per business rule, named after the behaviour and referencing `BR-nn` in its data-set name. It includes a sale with the Euro coin set (AC-16 at domain level, AR-10).
 - A shared `VendingMachineMother` test helper builds the default coin set (0.05, 0.10, 0.25 dispensable; 1 not), the catalogue and the default limits.
 
 ### Documentation
 - ADR 0003: money as integer minor units and configurable coin sets.
 - ADR 0004: change calculation over bounded stock (fewest coins, deterministic tie-break, oracle test).
-- ADR 0005: domain events, and why they exist before having many subscribers.
+- ADR 0005: domain events as the record of what leaves the machine, strict CQS, no timestamps (Vernon's `occurredOn` and a Clock port as alternatives).
 
 ### Design decisions
+- **Strict CQS in the aggregate (AR-01).** Commands return nothing; domain events record what leaves the machine.
 - **The aggregate holds no services.** The `ChangeMaker` is passed in (Q2), so the aggregate stays a pure state machine that is trivial to reconstitute.
 - **Validate, then mutate** (ADR 0002): every refusal leaves the aggregate untouched, which the tests assert by comparing state before and after.
 - **Coin tubes and cash box are separate concepts** (BR-04, BR-11, BR-18): only tubes pay change.
-- **The `version` is state only in VM-1.** The check happens in the repositories (VM-3).
+- **The `version` is state only in VM-1.** The repository owns the check and the increment (VM-3, AR-06).
 
 ### Follow-ups (not this PR)
-- VM-2: buses, handlers, `Dispenser` port, event publication after save.
+- VM-2: buses, handlers, event publication after save, and the subscriber that drives the `Dispenser` port from `ProductVended`, `CoinsReturned` and `MachineServiced` (AR-01).
+- VM-2: an `InstallMachine` command, so a machine exists on first run (AR-14).
 - VM-3: configuration presets (default and Euro), repositories with the version check, console adapter and Behat scenarios.
 
 ## Implementation Checklist
@@ -142,9 +189,9 @@ Namespace root: `App\Core\Component\Vending\Domain` (abbreviated `Domain\` below
 Each `DOM` item is built red → green (→ refactor), one commit per step.
 
 ### Pre-Flight (PRE)
-- [ ] PRE-01 Answers to Q1–Q6 recorded in Implementation Nuances
-- [ ] PRE-02 Architecture review done and its findings triaged
-- [ ] PRE-03 Plan approved (Revision 1)
+- [x] PRE-01 Answers to Q1–Q6 recorded in Implementation Nuances (2026-12-04 20:31)
+- [x] PRE-02 Architecture review done and its findings triaged (2026-12-04 20:31)
+- [x] PRE-03 Plan approved (Revision 1) (2026-12-04 20:31)
 
 ### Domain (DOM)
 - [ ] DOM-01 `AggregateRoot` and `DomainEvent` (SharedKernel)
@@ -161,6 +208,24 @@ Each `DOM` item is built red → green (→ refactor), one commit per step.
 - [ ] DOM-12 `service` (BR-19, BR-20, BR-21 initial state through `install`)
 - [ ] DOM-13 Domain events recorded by every operation
 - [ ] DOM-14 `version` in the state and in `reconstitute` (prepares BR-22)
+- [ ] DOM-15 `VendingMachineRepository` interface with `CannotFindMachine` and `CannotSaveMachine` (AR-07)
+
+### Architecture Review Items (AR)
+Each item is implemented inside the DOM item it names and checked when that item is done.
+- [ ] AR-01 Strict CQS: void aggregate commands, events record what leaves (DOM-09, DOM-11, DOM-12, DOM-13)
+- [ ] AR-02 `ServiceInstructions` value object, negative counts refused, unmentioned counts kept (DOM-12)
+- [ ] AR-03 `install` validates coin tubes against the coin set and the maximum balance (DOM-08)
+- [ ] AR-04 Settlement per denomination; non-dispensable coins to the cash box; `CoinDeposit` (DOM-06, DOM-11)
+- [ ] AR-05 Named exceptions for every internal guard; `find…(): ?T` lookups (DOM-03 to DOM-06)
+- [ ] AR-06 Version semantics documented for VM-3 (Implementation Nuances, DOM-14)
+- [ ] AR-07 Repository interface and its exceptions in the Domain; ADR 0002 corrected (DOM-15)
+- [ ] AR-08 The aggregate verifies the proposed change (DOM-11)
+- [ ] AR-09 Tie-break rationale corrected and tested with a real tie (DOM-07)
+- [ ] AR-10 Euro coin set sale at domain level (DOM-11)
+- [ ] AR-11 `ChangeMaker::makeChangeFor` (DOM-07)
+- [ ] AR-12 Strict `MachineId` and `Selector` formats (DOM-05, DOM-08)
+- [ ] AR-13 Refusal order of `selectProduct` (DOM-10)
+- [ ] AR-14 `InstallMachine` command recorded as a VM-2 follow-up (plan)
 
 ### Documentation (DOC)
 - [ ] DOC-01 ADR 0003, ADR 0004 and ADR 0005
