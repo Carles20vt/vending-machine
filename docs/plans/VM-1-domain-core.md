@@ -8,7 +8,7 @@ key: VM-1
 ## Status & Timestamps
 
 - **Created:** 2026-12-04 20:20 · **Executed:** 2026-12-04 20:50 · **Verified:** —
-- **Branch:** feature/VM-1-domain-core · **State:** in review · **Verification evidence:** 112 unit tests green, PHPStan max, Deptrac and coding style clean
+- **Branch:** feature/VM-1-domain-core · **State:** in review · **Verification evidence:** 132 unit tests green, PHPStan max, Deptrac and coding style clean
 
 ## Revision History
 
@@ -28,6 +28,17 @@ key: VM-1
   - Strict `MachineId` and `Selector` formats (AR-12); refusal order fixed (AR-13).
   - `InstallMachine` command planned for VM-2 (AR-14).
   - Plan approved.
+
+### Revision 2 — 2026-12-04 21:20
+
+- **Requested:** pull request review (APPROVE WITH CHANGES, 0 🛑 · 2 ⚠️ · 5 💡). All findings PRR-01 to PRR-07 accepted by the developer.
+- **Result:**
+  - `reconstitute` checks the stored state (PRR-01).
+  - Negative service counts name their slot or coin; ADR 0002 and the conventions document `context()` (PRR-02).
+  - One error code per reason, without an action prefix (PRR-03).
+  - `CoinTubes::with` only replaces existing tubes (PRR-04); `CoinCollection::ofCount` refuses negative counts (PRR-05).
+  - ADR 0004 cost figures and the plan names match the code (PRR-06).
+  - Test groups match what each test proves (PRR-07).
 
 ## Table of Contents
 
@@ -113,9 +124,9 @@ Namespace root: `App\Core\Component\Vending\Domain` (abbreviated `Domain\` below
 
 ### Domain: cash handling
 - `Cash\CoinTube`: a coin, a count and a capacity. Invalid values throw `CannotCreateCoinTube::becauseCountIsNegative | becauseCountExceedsCapacity | becauseCapacityIsNotPositive`. Methods: `roomLeft`, `withCount`.
-- `Cash\CoinTubes`: the tubes by coin. Methods: `findTubeFor(Coin): ?CoinTube`, `availableCoins(): CoinCollection`, `withdraw(CoinCollection)`, `deposit(CoinCollection): CoinDeposit`.
+- `Cash\CoinTubes`: the tubes by coin. Methods: `findTubeFor(Coin): ?CoinTube`, `availableCoins(): CoinCollection`, `withdraw(CoinCollection)`, `deposit(CoinCollection): CoinDeposit`, `with(CoinTube)` (replaces an existing tube; an unknown coin throws `CannotReplaceCoinTube::becauseCoinHasNoTube`, PRR-04).
 - `Cash\CoinDeposit`: `final readonly`, the updated `CoinTubes` plus the `CoinCollection` that did not fit (the overflow).
-- `Cash\CashBox`: the collected coins. Methods: `withCoins`, `collected(): CoinCollection`, `emptied()`.
+- `Cash\CashBox`: the collected coins. Methods: `withCoins`, `coins(): CoinCollection`, `emptied()`.
 
 ### Domain: change
 - `Change\ChangeMaker` (interface): `makeChangeFor(Money $amount, CoinCollection $availableCoins): ?CoinCollection` (AR-11: the port names the intent, the policy belongs to the implementation). It returns `null` when no combination exists (ADR 0002, rule 8).
@@ -123,12 +134,12 @@ Namespace root: `App\Core\Component\Vending\Domain` (abbreviated `Domain\` below
 
 ### Domain: the aggregate
 - `Machine\MachineId`: matches `^[a-z0-9][a-z0-9-]{0,63}$`, because it becomes a file name or storage key in VM-3 (AR-12). Otherwise it throws `CannotCreateMachineId::becauseFormatIsInvalid`.
-- `Machine\ServiceInstructions`: `final readonly`, the units by `Selector` and the coins by `Coin` to set. Negative counts throw `CannotServiceMachine::becauseCountIsNegative`. Slots and tubes not mentioned keep their count (AR-02).
+- `Machine\ServiceInstructions`: `final readonly`, the units by `Selector` and the coins by `Coin` to set. `withUnits(Selector, int)` and `withCoins(Coin, int)`; negative counts throw `CannotServiceMachine::becauseUnitsAreNegative | becauseCoinCountIsNegative` (PRR-02). The aggregate reads them through `unitsBySelector()` and `coinCountsByCoin()`. Slots and tubes not mentioned keep their count (AR-02).
 - `Machine\VendingMachineRepository` (interface, AR-07): `get(MachineId): VendingMachine` (throws `CannotFindMachine::becauseItDoesNotExist`) and `save(VendingMachine): void` (throws `CannotSaveMachine::becauseItWasModifiedConcurrently`).
 - `Machine\VendingMachine` (`AggregateRoot`):
   - **State**: `MachineId`, `CoinSet`, `Inventory`, `CoinTubes`, `CashBox`, the inserted coins (`CoinCollection`), the maximum balance (`Money`) and `version` (int).
   - `install(MachineId, CoinSet, Inventory, CoinTubes, Money $maximumBalance)`: a new machine with an empty cash box and version 0. It refuses (AR-03) when a dispensable coin has no tube, a tube exists for a coin that is not dispensable, or the maximum balance is not positive (`CannotInstallMachine::because…`).
-  - `reconstitute(...)`: the full state including the version; records no events.
+  - `reconstitute(...)`: the full state including the version; records no events. It checks the same configuration rules as `install`, plus inserted coins in the coin set, balance within the maximum and a non-negative version (`CannotReconstituteMachine::because…`, PRR-01).
   - `insertCoin(Coin)`: BR-02, BR-05, BR-16. Records `CoinInserted`.
   - `returnCoins(): void`: BR-06. Records `CoinsReturned` when the balance is not empty.
   - `selectProduct(Selector, ChangeMaker): void`: BR-08 to BR-15, BR-18. Validates everything first in the order of AR-13, verifies the proposed change (AR-08: it adds up to the change due and its coins are available, otherwise `CannotSellProduct::becauseProposedChangeIsInvalid`), then settles as in Q3. Records `ProductVended` with the change in dispensing order (BR-15).
@@ -146,8 +157,11 @@ Namespace root: `App\Core\Component\Vending\Domain` (abbreviated `Domain\` below
   - `CannotCreateCoinTube::because…`;
   - `CannotDefineInventory::becauseSelectorIsRepeated`;
   - `CannotRemoveCoins::becauseTheyAreNotInTheCollection`;
+  - `CannotCreateCoinCollection::becauseCountIsNegative` (PRR-05);
+  - `CannotReplaceCoinTube::becauseCoinHasNoTube` (PRR-04);
   - `CannotCreateProduct::becauseNameIsEmpty | becausePriceIsNotPositive`.
 - `CannotInstallMachine::becauseCoinHasNoTube | becauseCoinIsNotDispensable | becauseMaximumBalanceIsNotPositive` (AR-03).
+- `CannotReconstituteMachine::becauseCoinHasNoTube | becauseCoinIsNotDispensable | becauseMaximumBalanceIsNotPositive | becauseInsertedCoinIsNotAccepted | becauseBalanceExceedsMaximum | becauseVersionIsNegative` (PRR-01).
 - Repository (AR-07, moved from Application to Domain): `CannotFindMachine::becauseItDoesNotExist`, `CannotSaveMachine::becauseItWasModifiedConcurrently`.
 - `CannotCreateMoney::becauseAmountIsNegative`.
 - `CannotCreateCoin::becauseValueIsNotPositive`.
@@ -155,7 +169,8 @@ Namespace root: `App\Core\Component\Vending\Domain` (abbreviated `Domain\` below
 - `CannotCreateSelector::becauseFormatIsInvalid`.
 - `CannotInsertCoin::becauseDenominationIsNotAccepted | becauseMaximumBalanceWouldBeExceeded`.
 - `CannotSellProduct::becauseSelectorIsUnknown | becauseProductIsSoldOut | becauseFundsAreInsufficient | becauseExactChangeIsUnavailable | becauseProposedChangeIsInvalid`.
-- `CannotServiceMachine::becauseSelectorIsUnknown | becauseCoinHasNoTube | becauseCountIsNegative | becauseSlotCapacityWouldBeExceeded | becauseCoinTubeCapacityWouldBeExceeded`.
+- `CannotServiceMachine::becauseSelectorIsUnknown | becauseCoinHasNoTube | becauseUnitsAreNegative | becauseCoinCountIsNegative | becauseUnitsExceedSlotCapacity | becauseCoinsExceedTubeCapacity`.
+- Error codes name the reason, not the action, and are shared by every class that refuses for that reason (PRR-03).
 
 ### Tests (`tests/Unit/Core/Component/Vending/Domain`, mirroring `src/`)
 - A unit test per value object and collection.
@@ -231,6 +246,15 @@ Each item is implemented inside the DOM item it names and checked when that item
 - [x] DOC-01 ADR 0003, ADR 0004 and ADR 0005 (2026-12-04 20:50)
 
 ### Verification & Closure (VER)
+### Pull Request Review Items (PRR)
+- [x] PRR-01 `reconstitute` refuses state that breaks an invariant (2026-12-04 21:20)
+- [x] PRR-02 Negative service counts name their target; `context()` documented (2026-12-04 21:20)
+- [x] PRR-03 One error code per reason (2026-12-04 21:20)
+- [x] PRR-04 `CoinTubes::with` only replaces existing tubes (2026-12-04 21:20)
+- [x] PRR-05 `CoinCollection::ofCount` refuses negative counts (2026-12-04 21:20)
+- [x] PRR-06 ADR 0004 figures and plan names match the code (2026-12-04 21:20)
+- [x] PRR-07 Test groups match what each test proves (2026-12-04 21:20)
+
 - [ ] VER-01 `make qa` green in CI on the pull request
 - [ ] VER-02 Pull request review resolved and merged with `--no-ff`
 

@@ -17,7 +17,7 @@ Several answers with the same number of coins can exist, and the tests must asse
    - for each partial amount it keeps the fewest coins reachable using at most the available count of each denomination;
    - it rebuilds the answer from the most valuable denomination down.
 
-   The cost is `O(amount × Σ available counts)` at worst. With a maximum balance of 5.00 and tubes of 50 coins this is a few thousand steps.
+   The cost is `O(amount × Σ min(stock, amount ÷ value))`. At the default limits (change below 5.00, tubes of 50 coins) the worst case stays under 50,000 elementary steps, a few milliseconds.
 3. **Tie-break:** among answers with the same number of coins, prefer more coins of the larger denominations. For coins {0.01, 0.02, 0.03} and 0.04 it returns `0.03, 0.01`, not `0.02, 0.02`. The rule is deterministic, so tests can assert exact coins.
 4. **The source of change** is the coin tubes plus the inserted dispensable coins (BR-11). The cash box is never a source.
 5. **The aggregate verifies the proposal** (AR-08): the change must add up to the amount due and its coins must be available. Otherwise it throws `CannotSellProduct::becauseProposedChangeIsInvalid`. A faulty implementation can never corrupt the state.
