@@ -10,6 +10,7 @@ use App\Core\Component\Vending\Domain\Coin\Coin;
 use App\Core\Component\Vending\Domain\Coin\CoinCollection;
 use App\Core\Component\Vending\Domain\Exception\CannotDefineCoinTubes;
 use App\Core\Component\Vending\Domain\Exception\CannotRemoveCoins;
+use App\Core\Component\Vending\Domain\Exception\CannotReplaceCoinTube;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
@@ -63,5 +64,27 @@ final class CoinTubesTest extends TestCase
     private function coins(int ...$minorUnits): CoinCollection
     {
         return CoinCollection::of(...array_map(Coin::ofMinorUnits(...), $minorUnits));
+    }
+
+    public function test_replacing_a_tube_keeps_the_order_of_the_tubes(): void
+    {
+        $tubes = CoinTubes::of(
+            CoinTube::holding(Coin::ofMinorUnits(25), 1, 50),
+            CoinTube::holding(Coin::ofMinorUnits(5), 1, 50),
+        )->with(CoinTube::holding(Coin::ofMinorUnits(5), 9, 50));
+
+        self::assertSame(9, $tubes->findTubeFor(Coin::ofMinorUnits(5))?->count());
+        self::assertSame(
+            [25, 5],
+            array_map(static fn(CoinTube $tube): int => $tube->coin()->minorUnits(), array_values($tubes->tubes())),
+        );
+    }
+
+    public function test_a_tube_cannot_be_replaced_when_the_coin_has_none(): void
+    {
+        $this->expectExceptionObject(CannotReplaceCoinTube::becauseCoinHasNoTube(Coin::ofMinorUnits(10)));
+
+        CoinTubes::of(CoinTube::holding(Coin::ofMinorUnits(25), 1, 50))
+            ->with(CoinTube::holding(Coin::ofMinorUnits(10), 1, 50));
     }
 }

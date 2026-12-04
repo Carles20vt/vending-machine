@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Core\Component\Vending\Domain\Coin;
 
 use App\Core\Component\Vending\Domain\Coin\Coin;
 use App\Core\Component\Vending\Domain\Coin\CoinCollection;
+use App\Core\Component\Vending\Domain\Exception\CannotCreateCoinCollection;
 use App\Core\Component\Vending\Domain\Exception\CannotRemoveCoins;
 use App\Core\Component\Vending\Domain\Money\Money;
 use PHPUnit\Framework\TestCase;
@@ -84,5 +85,17 @@ final class CoinCollectionTest extends TestCase
     private function coins(int ...$minorUnits): CoinCollection
     {
         return CoinCollection::of(...array_map(Coin::ofMinorUnits(...), $minorUnits));
+    }
+
+    public function test_a_negative_count_of_a_coin_is_refused(): void
+    {
+        $this->expectExceptionObject(CannotCreateCoinCollection::becauseCountIsNegative(Coin::ofMinorUnits(10), -1));
+
+        CoinCollection::ofCount(Coin::ofMinorUnits(10), -1);
+    }
+
+    public function test_a_zero_count_of_a_coin_is_an_empty_collection(): void
+    {
+        self::assertTrue(CoinCollection::ofCount(Coin::ofMinorUnits(10), 0)->isEmpty());
     }
 }
