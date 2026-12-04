@@ -25,8 +25,8 @@ Each iteration is one pull request with its plan in [`docs/plans/`](plans/):
 |---|---|---|
 | VM-0 | `feature/VM-0-bootstrap` | Specification, tooling, Docker, CI, conventions and base ADRs. No business logic. |
 | VM-1 | `feature/VM-1-domain-core` | Domain model: value objects, change maker, `VendingMachine` aggregate, domain events and exceptions. |
-| VM-2 | `feature/VM-2-application` | Command and query buses, use cases, the `Dispenser` port and event publication. |
-| VM-3 | `feature/VM-3-infrastructure-cli` | Repositories with a shared contract test, optimistic concurrency, console adapter and acceptance scenarios. |
+| VM-2 | `feature/VM-2-application` | Command and query buses, use cases, the `Dispenser` port, event publication and the in-memory repository with optimistic concurrency. |
+| VM-3 | `feature/VM-3-infrastructure-cli` | JSON file repository with a shared contract test, console adapter, configuration presets and acceptance scenarios. |
 | VM-4 | `feature/VM-4-delivery` | Final README, architecture overview, ADR review and polish. |
 
 ## Cycle of an iteration
