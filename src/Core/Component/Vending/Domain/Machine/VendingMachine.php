@@ -12,6 +12,7 @@ use App\Core\Component\Vending\Domain\Coin\CoinCollection;
 use App\Core\Component\Vending\Domain\Coin\CoinSet;
 use App\Core\Component\Vending\Domain\Event\CoinInserted;
 use App\Core\Component\Vending\Domain\Event\CoinsReturned;
+use App\Core\Component\Vending\Domain\Event\ProductVended;
 use App\Core\Component\Vending\Domain\Exception\CannotInsertCoin;
 use App\Core\Component\Vending\Domain\Exception\CannotInstallMachine;
 use App\Core\Component\Vending\Domain\Exception\CannotSellProduct;
@@ -122,8 +123,16 @@ final class VendingMachine extends AggregateRoot
             throw CannotSellProduct::becauseFundsAreInsufficient($this->balance(), $price);
         }
         $changeDue = $this->balance()->subtract($price);
-        $change = $changeMaker->makeChangeFor($changeDue, $this->coinsAvailableAsChange())
+        $coinsAvailableAsChange = $this->coinsAvailableAsChange();
+        $change = $changeMaker->makeChangeFor($changeDue, $coinsAvailableAsChange)
             ?? throw CannotSellProduct::becauseExactChangeIsUnavailable($changeDue);
+        if (!$change->total()->equals($changeDue) || !$coinsAvailableAsChange->contains($change)) {
+            throw CannotSellProduct::becauseProposedChangeIsInvalid($changeDue, $change);
+        }
+
+        $this->settleSale($change);
+        $this->inventory = $this->inventory->with($slot->withOneUnitLess());
+        $this->record(new ProductVended($this->id, $selector, $price, $change));
     }
 
     public function id(): MachineId
@@ -178,6 +187,30 @@ final class VendingMachine extends AggregateRoot
     private function coinsAvailableAsChange(): CoinCollection
     {
         return $this->coinTubes->availableCoins()->withAll($this->insertedDispensableCoins());
+    }
+
+    /**
+     * Settles the coins per denomination (Q3): the change comes first from the
+     * inserted coins and only the rest from the tubes; every inserted coin that
+     * is kept goes to its tube while there is room, the rest to the cash box.
+     * Coins that cannot be dispensed have no tube, so they always overflow.
+     */
+    private function settleSale(CoinCollection $change): void
+    {
+        $changeFromInsertedCoins = CoinCollection::empty();
+        foreach ($change->distinctCoins() as $coin) {
+            $changeFromInsertedCoins = $changeFromInsertedCoins->withAll(CoinCollection::ofCount(
+                $coin,
+                min($change->countOf($coin), $this->insertedCoins->countOf($coin)),
+            ));
+        }
+        $keptCoins = $this->insertedCoins->without($changeFromInsertedCoins);
+        $changeFromTubes = $change->without($changeFromInsertedCoins);
+
+        $deposit = $this->coinTubes->withdraw($changeFromTubes)->deposit($keptCoins);
+        $this->coinTubes = $deposit->coinTubes();
+        $this->cashBox = $this->cashBox->withCoins($deposit->overflow());
+        $this->insertedCoins = CoinCollection::empty();
     }
 
     private function insertedDispensableCoins(): CoinCollection

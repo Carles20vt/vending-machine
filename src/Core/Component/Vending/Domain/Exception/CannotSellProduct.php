@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Component\Vending\Domain\Exception;
 
+use App\Core\Component\Vending\Domain\Coin\CoinCollection;
 use App\Core\Component\Vending\Domain\Money\Money;
 use App\Core\Component\Vending\Domain\Product\Selector;
 
@@ -42,6 +43,19 @@ final class CannotSellProduct extends VendingMachineException
             sprintf('The machine cannot make exact change of %d minor units.', $changeDue->minorUnits()),
             'EXACT_CHANGE_IS_UNAVAILABLE',
             ['changeDue' => $changeDue->minorUnits()],
+        );
+    }
+
+    public static function becauseProposedChangeIsInvalid(Money $changeDue, CoinCollection $proposedChange): self
+    {
+        return new self(
+            sprintf(
+                'The proposed change of %d minor units is not an available way to pay %d.',
+                $proposedChange->total()->minorUnits(),
+                $changeDue->minorUnits(),
+            ),
+            'PROPOSED_CHANGE_IS_INVALID',
+            ['changeDue' => $changeDue->minorUnits(), 'proposedChange' => $proposedChange->total()->minorUnits()],
         );
     }
 }
