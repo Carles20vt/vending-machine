@@ -1,7 +1,9 @@
 # Dependency rules of the Explicit Architecture:
 #   Presentation -> Core <- Infrastructure
 #   inside the Core: Application -> Domain, and everything may use the SharedKernel.
-# The Core never depends on a framework or on a vendor library.
+# The Core never depends on a framework or on a vendor library: `make arch`
+# runs with --fail-on-uncovered, so any vendor class outside the Vendor layer
+# fails the build (PHP internal classes are ignored).
 deptrac:
   cache_file: ./var/cache/.deptrac.cache
   paths:
@@ -34,7 +36,7 @@ deptrac:
     - name: Vendor
       collectors:
         - type: classLike
-          value: ^(Symfony|Psr|Predis|Redis)\\.*
+          value: ^(Symfony|Psr|Predis)\\.*
   ruleset:
     SharedKernel: ~
     Domain:
@@ -52,6 +54,7 @@ deptrac:
       - SharedKernel
       - Vendor
     Presentation:
+      - Domain
       - Application
       - Port
       - SharedKernel

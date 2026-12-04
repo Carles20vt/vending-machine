@@ -39,7 +39,7 @@ cs-fix: ## Fix the coding style
 	$(RUN) vendor/bin/php-cs-fixer fix
 
 arch: ## Check the architecture dependency rules (Deptrac)
-	$(RUN) vendor/bin/deptrac analyse --no-progress
+	$(RUN) vendor/bin/deptrac analyse --no-progress --fail-on-uncovered
 
 qa: cs stan arch test ## Run every quality gate
 

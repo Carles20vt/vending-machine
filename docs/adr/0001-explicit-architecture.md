@@ -32,9 +32,9 @@ src/
 **Dependency rules**, enforced by Deptrac (`make arch`, [`deptrac.yaml`](../../deptrac.yaml)):
 
 - `Presentation → Core ← Infrastructure`: adapters depend on the Core, never the other way round.
-- Inside the Core: `Application → Domain`, and both may use `Port` and `SharedKernel`.
-- `Domain` depends only on `SharedKernel`.
-- Only `Infrastructure` and `Presentation` may use vendor code (Symfony, PSR, Redis).
+- Inside the Core, `Application` may use `Domain`, `Port` and `SharedKernel`; `Port` may use `SharedKernel`; `Domain` depends only on `SharedKernel`.
+- `Presentation` may use `Domain` (to catch domain exceptions and read value objects), `Application`, `Port` and `SharedKernel`. It never uses `Infrastructure`.
+- Only `Infrastructure` and `Presentation` may use vendor code (Symfony, PSR, Predis). Deptrac runs with `--fail-on-uncovered`, so a vendor class anywhere else fails the build.
 
 The composition root (`bin/` and `config/`) wires adapters to ports. It lives outside `src/`, so no layer has to know about every other one.
 
