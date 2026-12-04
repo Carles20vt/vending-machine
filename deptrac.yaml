@@ -1,0 +1,58 @@
+# Dependency rules of the Explicit Architecture:
+#   Presentation -> Core <- Infrastructure
+#   inside the Core: Application -> Domain, and everything may use the SharedKernel.
+# The Core never depends on a framework or on a vendor library.
+deptrac:
+  cache_file: ./var/cache/.deptrac.cache
+  paths:
+    - ./src
+  layers:
+    - name: SharedKernel
+      collectors:
+        - type: classLike
+          value: ^App\\Core\\SharedKernel\\.*
+    - name: Domain
+      collectors:
+        - type: classLike
+          value: ^App\\Core\\Component\\[^\\]+\\Domain\\.*
+    - name: Application
+      collectors:
+        - type: classLike
+          value: ^App\\Core\\Component\\[^\\]+\\Application\\.*
+    - name: Port
+      collectors:
+        - type: classLike
+          value: ^App\\Core\\Port\\.*
+    - name: Infrastructure
+      collectors:
+        - type: classLike
+          value: ^App\\Infrastructure\\.*
+    - name: Presentation
+      collectors:
+        - type: classLike
+          value: ^App\\Presentation\\.*
+    - name: Vendor
+      collectors:
+        - type: classLike
+          value: ^(Symfony|Psr|Predis|Redis)\\.*
+  ruleset:
+    SharedKernel: ~
+    Domain:
+      - SharedKernel
+    Port:
+      - SharedKernel
+    Application:
+      - Domain
+      - Port
+      - SharedKernel
+    Infrastructure:
+      - Domain
+      - Application
+      - Port
+      - SharedKernel
+      - Vendor
+    Presentation:
+      - Application
+      - Port
+      - SharedKernel
+      - Vendor
