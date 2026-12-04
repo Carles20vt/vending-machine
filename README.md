@@ -7,7 +7,7 @@ A vending machine model built as a long-lived, extensible foundation: Domain-Dri
 ## Requirements
 
 - Docker with Compose v2, and GNU Make.
-- Optional, to run the tools on the host: PHP 8.4 and Composer 2.
+- Optional, to run the tools on the host: PHP 8.4 and Composer 2. The pre-commit hook (`make hooks`) runs on the host, so it needs them.
 
 ## Getting started
 
