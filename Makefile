@@ -9,7 +9,7 @@ export HOST_GID := $(shell id -g)
 
 .DEFAULT_GOAL := help
 
-.PHONY: help build install test test-unit test-integration test-acceptance coverage stan cs cs-fix arch qa hooks
+.PHONY: help build install composer-check test test-unit test-integration test-acceptance coverage stan cs cs-fix arch qa hooks
 
 help: ## Show the available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -34,6 +34,10 @@ test-acceptance: ## Run the acceptance scenarios (Behat)
 coverage: ## Run the PHPUnit suites with an HTML coverage report in coverage/
 	$(RUN) vendor/bin/phpunit --coverage-html coverage --coverage-text
 
+composer-check: ## Validate composer.json and audit dependencies for known vulnerabilities
+	$(RUN) composer validate --strict
+	$(RUN) composer audit
+
 stan: ## Run the static analysis (PHPStan, level max)
 	$(RUN) vendor/bin/phpstan analyse --no-progress
 
@@ -46,7 +50,7 @@ cs-fix: ## Fix the coding style
 arch: ## Check the architecture dependency rules (Deptrac)
 	$(RUN) vendor/bin/deptrac analyse --no-progress --fail-on-uncovered
 
-qa: cs stan arch test ## Run every quality gate
+qa: composer-check cs stan arch test ## Run every quality gate
 
 hooks: ## Install the git hooks (coding style and lint before each commit)
 	git config core.hooksPath .githooks
