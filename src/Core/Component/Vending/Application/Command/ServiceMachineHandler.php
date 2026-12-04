@@ -22,11 +22,11 @@ final readonly class ServiceMachineHandler
     {
         $machineId = MachineId::fromString($command->machineId);
         $instructions = ServiceInstructions::none();
-        foreach ($command->unitsBySelectorCode as $selectorCode => $units) {
-            $instructions = $instructions->withUnits(Selector::fromCode($selectorCode), $units);
+        foreach ($command->slotUnits as $slot) {
+            $instructions = $instructions->withUnits(Selector::fromCode($slot['selector']), $slot['units']);
         }
-        foreach ($command->coinCountsByMinorUnits as $coinMinorUnits => $count) {
-            $instructions = $instructions->withCoins(Coin::ofMinorUnits($coinMinorUnits), $count);
+        foreach ($command->coinTubeCounts as $tube) {
+            $instructions = $instructions->withCoins(Coin::ofMinorUnits($tube['minorUnits']), $tube['count']);
         }
 
         $machine = $this->repository->get($machineId);

@@ -11,12 +11,15 @@ namespace App\Core\Component\Vending\Application\Command;
 final readonly class ServiceMachine
 {
     /**
-     * @param array<string, int> $unitsBySelectorCode
-     * @param array<int, int>    $coinCountsByMinorUnits
+     * Lists of pairs rather than maps: PHP would turn a key such as "11" into an
+     * integer, so a map could not carry every input the domain must validate.
+     *
+     * @param list<array{selector: string, units: int}>  $slotUnits
+     * @param list<array{minorUnits: int, count: int}> $coinTubeCounts
      */
     public function __construct(
         public string $machineId,
-        public array $unitsBySelectorCode,
-        public array $coinCountsByMinorUnits,
+        public array $slotUnits,
+        public array $coinTubeCounts,
     ) {}
 }
