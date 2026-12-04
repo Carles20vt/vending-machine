@@ -10,7 +10,8 @@ use App\Core\Component\Vending\Domain\Exception\CannotSaveMachine;
 /**
  * The collection of machines. It owns the version (BR-22). On `save`:
  * - a machine at version 0 is new, and its id must not be stored yet;
- * - otherwise the version it was loaded at must equal the stored one;
+ * - otherwise its id must be stored, and the version it was loaded at must
+ *   equal the stored one;
  * - the state is stored at the next version.
  * Every `get` returns a fresh instance rebuilt with `reconstitute`.
  */
@@ -23,6 +24,7 @@ interface VendingMachineRepository
 
     /**
      * @throws CannotSaveMachine
+     * @throws CannotFindMachine when a loaded machine's id is no longer stored
      */
     public function save(VendingMachine $machine): void;
 }

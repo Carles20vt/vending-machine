@@ -34,6 +34,9 @@ final class InMemoryVendingMachineRepository implements VendingMachineRepository
         if (0 === $machine->version() && null !== $stored) {
             throw CannotSaveMachine::becauseItAlreadyExists($machine->id());
         }
+        if (0 !== $machine->version() && null === $stored) {
+            throw CannotFindMachine::becauseItDoesNotExist($machine->id());
+        }
         if (null !== $stored && $stored->version() !== $machine->version()) {
             throw CannotSaveMachine::becauseItWasModifiedConcurrently($machine->id(), $machine->version(), $stored->version());
         }
