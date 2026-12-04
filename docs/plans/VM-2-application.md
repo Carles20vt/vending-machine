@@ -7,8 +7,8 @@ key: VM-2
 
 ## Status & Timestamps
 
-- **Created:** 2026-12-04 23:30 · **Executed:** — · **Verified:** —
-- **Branch:** feature/VM-2-application · **State:** planned · **Verification evidence:** —
+- **Created:** 2026-12-04 23:30 · **Executed:** 2026-12-05 00:02 · **Verified:** —
+- **Branch:** feature/VM-2-application · **State:** in review · **Verification evidence:** 137 unit and 28 integration tests green, PHPStan max, Deptrac 0 violations and 0 uncovered, coding style clean
 
 ## Revision History
 
@@ -147,33 +147,33 @@ Namespace root: `App\Core\Component\Vending\Application` (abbreviated `Applicati
 - [x] PRE-03 Plan approved (Revision 1) (2026-12-04 23:56)
 
 ### Ports and application (APP)
-- [ ] APP-00 `CannotSaveMachine::becauseItAlreadyExists` in the Domain (AR-02)
-- [ ] APP-01 `CommandBus`, typed `QueryBus` with `Query<TResult>`, and `EventBus` ports (AR-07)
-- [ ] APP-02 `Dispenser` port and `DispenseWhatLeavesTheMachine` subscriber (BR-15)
-- [ ] APP-03 `InstallMachine` command and handler (BR-21)
-- [ ] APP-04 `InsertCoin` command and handler
-- [ ] APP-05 `SelectProduct` command and handler
-- [ ] APP-06 `ReturnCoins` command and handler
-- [ ] APP-07 `ServiceMachine` command and handler
-- [ ] APP-08 `GetMachineStatus` query, handler and `MachineStatusView`
+- [x] APP-00 `CannotSaveMachine::becauseItAlreadyExists` in the Domain (AR-02) (2026-12-05 00:02)
+- [x] APP-01 `CommandBus`, typed `QueryBus` with `Query<TResult>`, and `EventBus` ports (AR-07) (2026-12-05 00:02)
+- [x] APP-02 `Dispenser` port and `DispenseWhatLeavesTheMachine` subscriber (BR-15) (2026-12-05 00:02)
+- [x] APP-03 `InstallMachine` command and handler (BR-21) (2026-12-05 00:02)
+- [x] APP-04 `InsertCoin` command and handler (2026-12-05 00:02)
+- [x] APP-05 `SelectProduct` command and handler (2026-12-05 00:02)
+- [x] APP-06 `ReturnCoins` command and handler (2026-12-05 00:02)
+- [x] APP-07 `ServiceMachine` command and handler (2026-12-05 00:02)
+- [x] APP-08 `GetMachineStatus` query, handler and `MachineStatusView` (2026-12-05 00:02)
 
 ### Infrastructure (INF)
-- [ ] INF-00 `symfony/messenger` added as a runtime dependency (AR-11)
-- [ ] INF-01 Messenger bus adapters with unwrapped exceptions, and the generic bus factory (AR-05, AR-06)
-- [ ] INF-02 `InMemoryVendingMachineRepository` with reconstituted copies, new-machine rule and version check, and its own tests (BR-22, AR-01, AR-02, AR-04)
+- [x] INF-00 `symfony/messenger` added as a runtime dependency (AR-11) (2026-12-05 00:02)
+- [x] INF-01 Messenger bus adapters with unwrapped exceptions, and the generic bus factory (AR-05, AR-06) (2026-12-05 00:02)
+- [x] INF-02 `InMemoryVendingMachineRepository` with reconstituted copies, new-machine rule and version check, and its own tests (BR-22, AR-01, AR-02, AR-04) (2026-12-05 00:02)
 
 ### Integration (INT)
-- [ ] INT-01 Use cases through the real buses: what is saved and what is dispensed (AR-08)
-- [ ] INT-02 Refusals, an existing id and a save conflict dispense nothing; exceptions arrive unwrapped (BR-14, AC-11, AC-15, AC-17, AR-05)
+- [x] INT-01 Use cases through the real buses: what is saved and what is dispensed (AR-08) (2026-12-05 00:02)
+- [x] INT-02 Refusals, an existing id and a save conflict dispense nothing; exceptions arrive unwrapped (BR-14, AC-11, AC-15, AC-17, AR-05) (2026-12-05 00:02)
 
 ### Documentation (DOC)
-- [ ] DOC-01 ADR 0006 (buses, publication after save, subscriber failure risk, outbox)
-- [ ] DOC-02 ADR 0002 rule 7 and the iterations table of `process.md` updated (AR-11)
+- [x] DOC-01 ADR 0006 (buses, publication after save, subscriber failure risk, outbox) (2026-12-05 00:02)
+- [x] DOC-02 ADR 0002 rule 7 and the iterations table of `process.md` updated (AR-11) (2026-12-05 00:02)
 
 ### Verification & Closure (VER)
 - [ ] VER-01 `make qa` green in CI on the pull request
 - [ ] VER-02 Pull request review resolved and merged with `--no-ff`
 
 ### Definition of Done (DOD)
-- [ ] DOD-01 Deptrac proves the Core has no vendor dependency
-- [ ] DOD-02 `failOnEmptyTestSuite` enabled for the unit and integration suites (AR-11)
+- [x] DOD-01 Deptrac proves the Core has no vendor dependency (2026-12-05 00:02)
+- [x] DOD-02 `failOnEmptyTestSuite` enabled for the unit and integration suites (AR-11) (2026-12-05 00:02)
