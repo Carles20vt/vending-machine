@@ -6,6 +6,7 @@ namespace App\Core\Component\Vending\Domain\Machine;
 
 use App\Core\Component\Vending\Domain\Cash\CashBox;
 use App\Core\Component\Vending\Domain\Cash\CoinTubes;
+use App\Core\Component\Vending\Domain\Change\ChangeMaker;
 use App\Core\Component\Vending\Domain\Coin\Coin;
 use App\Core\Component\Vending\Domain\Coin\CoinCollection;
 use App\Core\Component\Vending\Domain\Coin\CoinSet;
@@ -13,8 +14,10 @@ use App\Core\Component\Vending\Domain\Event\CoinInserted;
 use App\Core\Component\Vending\Domain\Event\CoinsReturned;
 use App\Core\Component\Vending\Domain\Exception\CannotInsertCoin;
 use App\Core\Component\Vending\Domain\Exception\CannotInstallMachine;
+use App\Core\Component\Vending\Domain\Exception\CannotSellProduct;
 use App\Core\Component\Vending\Domain\Money\Money;
 use App\Core\Component\Vending\Domain\Product\Inventory;
+use App\Core\Component\Vending\Domain\Product\Selector;
 use App\Core\SharedKernel\AggregateRoot;
 
 /**
@@ -103,6 +106,26 @@ final class VendingMachine extends AggregateRoot
         $this->record(new CoinsReturned($this->id, $returnedCoins));
     }
 
+    /**
+     * Sells the product under the selector and gives the change (BR-08 to BR-15).
+     * The change maker is passed in (double dispatch), so the aggregate holds no service.
+     */
+    public function selectProduct(Selector $selector, ChangeMaker $changeMaker): void
+    {
+        $slot = $this->inventory->findSlotFor($selector)
+            ?? throw CannotSellProduct::becauseSelectorIsUnknown($selector);
+        if ($slot->isEmpty()) {
+            throw CannotSellProduct::becauseProductIsSoldOut($selector);
+        }
+        $price = $slot->product()->price();
+        if ($this->balance()->isLessThan($price)) {
+            throw CannotSellProduct::becauseFundsAreInsufficient($this->balance(), $price);
+        }
+        $changeDue = $this->balance()->subtract($price);
+        $change = $changeMaker->makeChangeFor($changeDue, $this->coinsAvailableAsChange())
+            ?? throw CannotSellProduct::becauseExactChangeIsUnavailable($changeDue);
+    }
+
     public function id(): MachineId
     {
         return $this->id;
@@ -146,5 +169,21 @@ final class VendingMachine extends AggregateRoot
     public function version(): int
     {
         return $this->version;
+    }
+
+    /**
+     * The coin tubes plus the inserted coins that can be dispensed (BR-11).
+     * The cash box is never a source of change.
+     */
+    private function coinsAvailableAsChange(): CoinCollection
+    {
+        return $this->coinTubes->availableCoins()->withAll($this->insertedDispensableCoins());
+    }
+
+    private function insertedDispensableCoins(): CoinCollection
+    {
+        return $this->insertedCoins->filter(
+            fn(Coin $coin): bool => $this->coinSet->isDispensableAsChange($coin),
+        );
     }
 }
