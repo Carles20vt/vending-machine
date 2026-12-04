@@ -14,6 +14,8 @@ use App\Core\Component\Vending\Application\Command\SelectProduct;
 use App\Core\Component\Vending\Application\Command\SelectProductHandler;
 use App\Core\Component\Vending\Application\Command\ServiceMachine;
 use App\Core\Component\Vending\Application\Command\ServiceMachineHandler;
+use App\Core\Component\Vending\Application\Query\GetMachineStatus;
+use App\Core\Component\Vending\Application\Query\GetMachineStatusHandler;
 use App\Core\Component\Vending\Application\Subscriber\DispenseWhatLeavesTheMachine;
 use App\Core\Component\Vending\Domain\Change\FewestCoinsChangeMaker;
 use App\Core\Component\Vending\Domain\Event\CoinsReturned;
@@ -21,6 +23,7 @@ use App\Core\Component\Vending\Domain\Event\MachineServiced;
 use App\Core\Component\Vending\Domain\Event\ProductVended;
 use App\Core\Component\Vending\Domain\Machine\VendingMachineRepository;
 use App\Core\Port\CommandBus;
+use App\Core\Port\QueryBus;
 use App\Infrastructure\Bus\Messenger\MessengerBusFactory;
 use App\Infrastructure\Persistence\InMemory\InMemoryVendingMachineRepository;
 use App\Tests\Double\DispenserSpy;
@@ -34,6 +37,7 @@ final readonly class VendingApplication
     public const string MACHINE_ID = 'machine-1';
 
     public CommandBus $commandBus;
+    public QueryBus $queryBus;
     public DispenserSpy $dispenser;
 
     public function __construct(public VendingMachineRepository $repository = new InMemoryVendingMachineRepository())
@@ -51,6 +55,9 @@ final readonly class VendingApplication
             SelectProduct::class => new SelectProductHandler($repository, new FewestCoinsChangeMaker(), $eventBus),
             ReturnCoins::class => new ReturnCoinsHandler($repository, $eventBus),
             ServiceMachine::class => new ServiceMachineHandler($repository, $eventBus),
+        ]);
+        $this->queryBus = MessengerBusFactory::queryBus([
+            GetMachineStatus::class => new GetMachineStatusHandler($repository),
         ]);
     }
 
