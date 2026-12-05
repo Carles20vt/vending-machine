@@ -115,8 +115,10 @@ final class RunCommand extends Command
 
     private function giveBackIfACoin(ApplicationCommand $command): void
     {
-        $isARealCoin = $command instanceof InsertCoin && $command->coinMinorUnits > 0;
-        if (!$isARealCoin) {
+        if (!$command instanceof InsertCoin) {
+            return;
+        }
+        if ($command->coinMinorUnits <= 0) {
             return;
         }
         $this->dispenser->dispenseCoins(Coin::ofMinorUnits($command->coinMinorUnits));

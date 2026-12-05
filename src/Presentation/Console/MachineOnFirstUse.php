@@ -11,7 +11,7 @@ use App\Core\Port\CommandBus;
 /**
  * Installs a machine from its preset the first time the console uses it.
  *
- * The install is idempotent: a machine that already exists is a success, so
+ * Installing is idempotent: a machine that already exists is a success, so
  * two first runs at the same time are safe, and a preset changed later never
  * overwrites a machine already in service.
  */

@@ -11,6 +11,8 @@ use App\Core\Component\Vending\Domain\Money\Money;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Random\Engine\Mt19937;
+use Random\Randomizer;
 
 final class FewestCoinsChangeMakerTest extends TestCase
 {
@@ -77,7 +79,7 @@ final class FewestCoinsChangeMakerTest extends TestCase
     public function test_it_agrees_with_an_exhaustive_search_on_random_small_stocks(): void
     {
         $changeMaker = new FewestCoinsChangeMaker();
-        $random = new \Random\Randomizer(new \Random\Engine\Mt19937(20261204));
+        $random = new Randomizer(new Mt19937(20261204));
 
         $casesWithATie = 0;
 

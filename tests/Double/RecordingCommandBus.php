@@ -18,6 +18,9 @@ final class RecordingCommandBus implements CommandBus
 
     public function __construct(private readonly ?Throwable $failure) {}
 
+    /**
+     * @throws Throwable the failure this double was built with, if any
+     */
     public function dispatch(Command $command): void
     {
         $this->dispatched[] = $command;

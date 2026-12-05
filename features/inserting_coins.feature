@@ -14,6 +14,13 @@ Feature: Inserting coins
       | 0.01 |
       | 2    |
 
+  @AC-11
+  Scenario: A coin of no value is rejected and nothing is given back
+    When the customer enters "0"
+    Then the error "COIN_VALUE_IS_NOT_POSITIVE" is reported
+    And the machine responds nothing
+    And the balance is 0
+
   @AC-14
   Scenario: An unrecognised token is reported and the rest of the sequence runs
     When the customer enters "1, FOO, GET-WATER"
