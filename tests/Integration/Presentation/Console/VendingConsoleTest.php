@@ -45,6 +45,17 @@ final class VendingConsoleTest extends TestCase
         self::assertSame("! The input \"FOO\" is not recognised. [TOKEN_IS_NOT_RECOGNISED]\n", $tester->getErrorOutput());
     }
 
+    public function test_a_coin_of_no_value_is_rejected_and_nothing_is_given_back(): void
+    {
+        $tester = $this->tester();
+
+        $exitCode = $tester->run(['command' => 'run', 'sequence' => '0'], ['capture_stderr_separately' => true]);
+
+        self::assertSame(0, $exitCode);
+        self::assertSame('', $tester->getDisplay());
+        self::assertSame("! A coin must have a positive value, got 0 minor units. [COIN_VALUE_IS_NOT_POSITIVE]\n", $tester->getErrorOutput());
+    }
+
     public function test_it_reads_the_sequence_from_standard_input_when_no_argument_is_given(): void
     {
         $tester = $this->tester();
