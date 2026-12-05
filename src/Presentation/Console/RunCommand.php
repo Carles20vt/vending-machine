@@ -44,7 +44,7 @@ final class RunCommand extends Command
     {
         $this
             ->setDescription('Runs a comma-separated sequence of actions')
-            ->addArgument('sequence', InputArgument::OPTIONAL, 'For example "1, 0.25, GET-SODA"; read from standard input when omitted');
+            ->addArgument('sequence', InputArgument::OPTIONAL, 'Actions separated by commas or new lines, for example "1, 0.25, GET-SODA"; read from standard input when omitted');
         MachineOption::addTo($this);
     }
 
@@ -128,8 +128,9 @@ final class RunCommand extends Command
      */
     private function tokensOf(string $sequence): array
     {
+        $pieces = preg_split('/[,\r\n]/', $sequence);
         $tokens = array_values(array_filter(
-            array_map(trim(...), explode(',', $sequence)),
+            array_map(trim(...), false === $pieces ? [] : $pieces),
             static fn(string $token): bool => '' !== $token,
         ));
         if ([] === $tokens) {
