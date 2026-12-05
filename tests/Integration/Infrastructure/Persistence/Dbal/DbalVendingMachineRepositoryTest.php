@@ -61,6 +61,7 @@ final class DbalVendingMachineRepositoryTest extends VendingMachineRepositoryCon
         $machine = $repository->get(MachineId::fromString('machine-1'));
         $otherWriter = new PDO('sqlite:' . $this->databaseFile());
         $otherWriter->exec('BEGIN IMMEDIATE');
+        $startedAt = 0.0;
 
         try {
             self::assertSame(1, $repository->get(MachineId::fromString('machine-1'))->version());
@@ -70,7 +71,9 @@ final class DbalVendingMachineRepositoryTest extends VendingMachineRepositoryCon
         } catch (CannotSaveMachine $failure) {
             self::assertSame('STORAGE_IS_UNAVAILABLE', $failure->errorCode());
             self::assertStringContainsString('database is locked', $failure->getMessage());
-            self::assertLessThan(3.0, microtime(true) - $startedAt, 'The save waits the busy timeout, not the driver default.');
+            $waited = microtime(true) - $startedAt;
+            self::assertGreaterThanOrEqual(0.9, $waited, 'The save waits for the lock before it gives up.');
+            self::assertLessThan(3.0, $waited, 'The save waits the busy timeout, not the driver default.');
         } finally {
             $otherWriter->exec('ROLLBACK');
         }
