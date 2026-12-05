@@ -28,3 +28,45 @@ ENV COMPOSER_CACHE_DIR=/tmp/composer-cache
 
 WORKDIR /app
 USER app
+
+# ---------------------------------------------------------------------------
+# vendor: runtime dependencies and an authoritative class map, built on the
+# same PHP as the runtime so the platform check is meaningful
+# ---------------------------------------------------------------------------
+FROM php:${PHP_VERSION}-cli-alpine AS vendor
+
+RUN apk add --no-cache unzip
+COPY --from=composer /usr/bin/composer /usr/bin/composer
+
+WORKDIR /app
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-autoloader --no-scripts --no-interaction --no-progress
+# The class map can only be built once the classes are there.
+COPY src/ src/
+RUN composer dump-autoload --no-dev --classmap-authoritative \
+    && composer check-platform-reqs --no-dev
+
+# ---------------------------------------------------------------------------
+# prod: only what `bin/vending` needs, run by a non-root user
+# ---------------------------------------------------------------------------
+FROM php:${PHP_VERSION}-cli-alpine AS prod
+
+# Production PHP settings; errors go to standard error, never mixed with the
+# responses on standard output.
+RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
+    && printf 'display_errors = stderr\n' > "$PHP_INI_DIR/conf.d/zz-console.ini" \
+    && adduser -D -u 1000 app
+
+WORKDIR /app
+COPY --from=vendor /app/vendor/ vendor/
+COPY composer.json ./
+COPY bin/ bin/
+COPY config/ config/
+COPY src/ src/
+# The state directory belongs to the runtime user, so a named volume mounted
+# on it starts writable.
+RUN mkdir -p var/state && chown -R app:app var
+
+USER app
+VOLUME /app/var/state
+ENTRYPOINT ["/app/bin/vending"]

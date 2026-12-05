@@ -1,0 +1,13 @@
+# Architecture decision records
+
+Each record states one decision, its context, its consequences and the alternatives rejected. To change a decision, write a new record that supersedes it ([template](template.md)).
+
+| ADR | Decision | In one line |
+|---|---|---|
+| [0001](0001-explicit-architecture.md) | Explicit Architecture | `Presentation → Core ← Infrastructure`, vendor-free Core, checked by Deptrac; repository interfaces in the Domain. |
+| [0002](0002-named-exceptions-for-error-handling.md) | Named exceptions | `CannotX::becauseY()`, one stable error code per reason, translated only by the outermost adapter. |
+| [0003](0003-money-and-configurable-coin-sets.md) | Money and coin sets | Integer minor units, no floats; the coin set and what is dispensable are configuration. |
+| [0004](0004-change-calculation-over-bounded-stock.md) | Change calculation | Fewest coins by dynamic programming over the coins actually in stock, where greedy fails. |
+| [0005](0005-domain-events-record-what-leaves-the-machine.md) | Domain events | Commands return nothing; events record what leaves the machine and drive the `Dispenser` after the save. |
+| [0006](0006-lightweight-cqrs-with-three-buses.md) | Three buses | Command, query and event buses as Core ports, Symfony Messenger behind them. |
+| [0007](0007-console-adapter-and-json-file-persistence.md) | Console and JSON file | `bin/vending` grammar, output and exit codes; one JSON file per machine, a lock file and an atomic rename. |

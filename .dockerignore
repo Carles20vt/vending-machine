@@ -1,5 +1,7 @@
-.git
-vendor
-var
-.phpunit.cache
-.idea
+# Allow-list: only what an image stage copies is sent to the build.
+*
+!bin/
+!config/
+!src/
+!composer.json
+!composer.lock

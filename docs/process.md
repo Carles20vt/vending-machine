@@ -14,7 +14,8 @@ This project follows a **spec-driven development** (SDD) workflow with human che
 |---|---|---|
 | Unit | PHPUnit (`tests/Unit`) | value objects, domain services and aggregate invariants |
 | Integration | PHPUnit (`tests/Integration`) | use cases through the buses, repository adapters against a shared contract |
-| Acceptance | Behat (`features/`) | one scenario per acceptance criterion of the spec, through the console |
+| Specification | PHPUnit (`tests/Specification`) | every acceptance criterion of the spec has exactly one tagged scenario |
+| Acceptance | Behat (`features/`) | one scenario per acceptance criterion of the spec, through the console (AC-15 through two repositories, ADR 0007) |
 | Architecture | Deptrac (`deptrac.yaml`) | allowed dependencies between layers, vendor-free Core |
 
 ## Iterations
@@ -27,7 +28,7 @@ Each iteration is one pull request with its plan in [`docs/plans/`](plans/):
 | VM-1 | `feature/VM-1-domain-core` | Domain model: value objects, change maker, `VendingMachine` aggregate, domain events and exceptions. |
 | VM-2 | `feature/VM-2-application` | Command and query buses, use cases, the `Dispenser` port, event publication and the in-memory repository with optimistic concurrency. |
 | VM-3 | `feature/VM-3-infrastructure-cli` | JSON file repository with a shared contract test, console adapter, configuration presets and acceptance scenarios. |
-| VM-4 | `feature/VM-4-delivery` | Final README, architecture overview, ADR review and polish. |
+| VM-4 | `feature/VM-4-delivery` | Production image, final README, [architecture overview](architecture.md), ADR review and polish. |
 
 ## Cycle of an iteration
 

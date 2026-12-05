@@ -25,7 +25,7 @@ final class VendingMachineRepositoryExceptionsTest extends TestCase
     }
 
     /**
-     * Domain side of BR-22: the refusal the repositories will raise in VM-3 (AC-15).
+     * Domain side of BR-22: the refusal every repository raises (AC-15).
      */
     #[Group('BR-22')]
     public function test_a_concurrent_modification_names_both_versions(): void

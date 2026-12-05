@@ -29,8 +29,8 @@ use App\Infrastructure\Persistence\InMemory\InMemoryVendingMachineRepository;
 use App\Tests\Double\DispenserSpy;
 
 /**
- * The application composed as the console will compose it in VM-3: real
- * Messenger buses, the in-memory repository and a dispenser spy.
+ * The application composed like config/services.php composes it, with real
+ * Messenger buses, but on the in-memory repository and a dispenser spy.
  */
 final readonly class VendingApplication
 {

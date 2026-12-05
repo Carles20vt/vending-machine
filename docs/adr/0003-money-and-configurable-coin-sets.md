@@ -24,7 +24,7 @@ The challenge describes coins of 0.05, 0.10, 0.25 and 1, where the 1 is accepted
 
 - Arithmetic and comparisons are exact, and tests assert integers.
 - A new coin set is configuration only; the Euro sale test (AC-16) runs on the same code.
-- Every adapter must convert between the user's notation (`0.25`) and minor units. The console parser does it in one place (VM-3).
+- Every adapter must convert between the user's notation (`0.25`) and minor units. The console does it in one place, `AmountNotation`, in both directions (VM-3).
 - Multi-currency machines would need a currency in `Money`. Nothing in the challenge needs it, so it is left out.
 - `Money::describe()` writes amounts with two decimals for messages and logs, so it assumes cents. A currency with another scale (no decimals, or three) would come with the currency in `Money`.
 
