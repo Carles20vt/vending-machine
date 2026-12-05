@@ -7,8 +7,8 @@ key: VM-4
 
 ## Status & Timestamps
 
-- **Created:** 2026-12-05 11:45 · **Executed:** — · **Verified:** —
-- **Branch:** feature/VM-4-delivery · **State:** planned · **Verification evidence:** —
+- **Created:** 2026-12-05 11:45 · **Executed:** 2026-12-05 11:47 · **Verified:** —
+- **Branch:** feature/VM-4-delivery · **State:** executed · **Verification evidence:** —
 
 ## Revision History
 
@@ -110,25 +110,25 @@ And from [`docs/process.md`](../process.md): *VM-4 — Final README, architectur
 - [x] PRE-03 Plan approved (Revision 1) (2026-12-05 11:43)
 
 ### Delivery (DEL)
-- [ ] DEL-01 `prod` image: no dev dependencies, authoritative class map built after `src/` on PHP 8.4, platform check, runtime files only, non-root, writable `var/state` volume, `bin/vending` entry point (Q1, AR-01, AR-02)
-- [ ] DEL-02 `make prod` and `make demo` (Q2)
-- [ ] DEL-03 `make prod-check` with exact output, empty stderr and exit code 0 on a throwaway volume; run in CI (Q3, AR-03)
-- [ ] DEL-04 `.dockerignore` as an allow-list; MIT `LICENSE` (AR-07)
+- [x] DEL-01 `prod` image: no dev dependencies, authoritative class map built after `src/` on PHP 8.4, platform check, runtime files only, non-root, writable `var/state` volume, `bin/vending` entry point (Q1, AR-01, AR-02) (2026-12-05 11:47)
+- [x] DEL-02 `make prod` and `make demo` (Q2) (2026-12-05 11:47)
+- [x] DEL-03 `make prod-check` with exact output, empty stderr and exit code 0 on a throwaway volume; run in CI (Q3, AR-03) (2026-12-05 11:47)
+- [x] DEL-04 `.dockerignore` as an allow-list; MIT `LICENSE` (AR-07) (2026-12-05 11:47)
 
 ### Traceability (TRC)
-- [ ] TRC-01 Spec ↔ Behat traceability test in the `specification` suite (Q7, AR-05)
+- [x] TRC-01 Spec ↔ Behat traceability test in the `specification` suite (Q7, AR-05) (2026-12-05 11:47)
 
 ### Documentation (DOC)
-- [ ] DOC-01 Final README with the statement's reading, a code reading path and the process (Q4, AR-04)
-- [ ] DOC-02 `docs/architecture.md` (Q5)
-- [ ] DOC-03 ADR review and `docs/adr/README.md` (Q6)
-- [ ] DOC-04 Stale comments in code and tests; false statements in ADRs; `CLAUDE.md`, `conventions.md` (scenarios are tagged) and `process.md` (test levels, AC-15) updated (AR-05, AR-06)
-- [ ] DOC-05 VM-3 plan VER-02 marked
+- [x] DOC-01 Final README with the statement's reading, a code reading path and the process (Q4, AR-04) (2026-12-05 11:47)
+- [x] DOC-02 `docs/architecture.md` (Q5) (2026-12-05 11:47)
+- [x] DOC-03 ADR review and `docs/adr/README.md` (Q6) (2026-12-05 11:47)
+- [x] DOC-04 Stale comments in code and tests; false statements in ADRs; `CLAUDE.md`, `conventions.md` (scenarios are tagged) and `process.md` (test levels, AC-15) updated (AR-05, AR-06) (2026-12-05 11:47)
+- [x] DOC-05 VM-3 plan VER-02 marked (2026-12-05 11:47)
 
 ### Verification & Closure (VER)
 - [ ] VER-01 `make qa` green in CI on the pull request
 - [ ] VER-02 Pull request review resolved and merged with `--no-ff`
 
 ### Definition of Done (DOD)
-- [ ] DOD-01 `make demo` runs the three challenge examples with Docker and Make only
-- [ ] DOD-02 Every document describes the code as it is; no "later" or "VM-n" promise left unkept
+- [x] DOD-01 `make demo` runs the three challenge examples with Docker and Make only (2026-12-05 11:47)
+- [x] DOD-02 Every document describes the code as it is; no "later" or "VM-n" promise left unkept (2026-12-05 11:47)
