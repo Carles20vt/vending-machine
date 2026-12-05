@@ -148,7 +148,7 @@ And from [`docs/process.md`](../process.md): *VM-4 — Final README, architectur
 - [x] PRR-08 Every reading of the statement cites its criterion (2026-12-05 12:06)
 
 ### Verification & Closure (VER)
-- [ ] VER-01 `make qa` green in CI on the pull request
+- [x] VER-01 `make qa` green in CI on the pull request (2026-12-05 12:07)
 - [ ] VER-02 Pull request review resolved and merged with `--no-ff`
 
 ### Definition of Done (DOD)
