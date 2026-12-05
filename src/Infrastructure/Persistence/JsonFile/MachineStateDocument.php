@@ -137,7 +137,8 @@ final class MachineStateDocument
     private static function list(array $fields, string $name): array
     {
         $value = $fields[$name] ?? null;
-        if (!is_array($value) || !array_is_list($value)) {
+        $isList = is_array($value) && array_is_list($value);
+        if (!$isList) {
             throw new UnexpectedValueException(sprintf('"%s" must be a list.', $name));
         }
         $items = [];

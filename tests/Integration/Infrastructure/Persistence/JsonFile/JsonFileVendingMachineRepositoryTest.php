@@ -120,6 +120,24 @@ final class JsonFileVendingMachineRepositoryTest extends VendingMachineRepositor
         }
     }
 
+    public function test_a_stored_state_with_an_object_where_a_list_belongs_cannot_be_loaded(): void
+    {
+        $this->emptyRepository()->save(VendingMachineMother::installed());
+        $file = $this->stateDirectory . '/machine-1.json';
+        $document = json_decode((string) file_get_contents($file), true);
+        self::assertIsArray($document);
+        self::assertIsArray($document['slots']);
+        $document['slots'] = ['first' => $document['slots'][0]];
+        file_put_contents($file, json_encode($document));
+
+        try {
+            $this->emptyRepository()->get(MachineId::fromString('machine-1'));
+            self::fail('Slots stored as an object were expected to be refused.');
+        } catch (CannotLoadMachine $refusal) {
+            self::assertSame('STORED_STATE_IS_UNREADABLE', $refusal->errorCode());
+        }
+    }
+
     public function test_a_storage_that_cannot_be_written_is_reported(): void
     {
         file_put_contents($this->stateDirectory, 'a file where the directory should be');

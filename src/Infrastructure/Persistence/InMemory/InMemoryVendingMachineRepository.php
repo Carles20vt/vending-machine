@@ -31,14 +31,18 @@ final class InMemoryVendingMachineRepository implements VendingMachineRepository
     public function save(VendingMachine $machine): void
     {
         $stored = $this->snapshotsById[$machine->id()->toString()] ?? null;
-        if (0 === $machine->version() && null !== $stored) {
+        $storedVersion = $stored?->version();
+        $isNewButAlreadyStored = 0 === $machine->version() && null !== $storedVersion;
+        $isKnownButMissing = 0 !== $machine->version() && null === $storedVersion;
+        $wasModifiedSinceLoaded = null !== $storedVersion && $storedVersion !== $machine->version();
+        if ($isNewButAlreadyStored) {
             throw CannotSaveMachine::becauseItAlreadyExists($machine->id());
         }
-        if (0 !== $machine->version() && null === $stored) {
+        if ($isKnownButMissing) {
             throw CannotFindMachine::becauseItDoesNotExist($machine->id());
         }
-        if (null !== $stored && $stored->version() !== $machine->version()) {
-            throw CannotSaveMachine::becauseItWasModifiedConcurrently($machine->id(), $machine->version(), $stored->version());
+        if ($wasModifiedSinceLoaded) {
+            throw CannotSaveMachine::becauseItWasModifiedConcurrently($machine->id(), $machine->version(), $storedVersion);
         }
 
         $this->snapshotsById[$machine->id()->toString()] = self::copyOf($machine, $machine->version() + 1);

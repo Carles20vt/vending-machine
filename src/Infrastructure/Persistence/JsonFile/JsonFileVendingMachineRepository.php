@@ -84,13 +84,16 @@ final readonly class JsonFileVendingMachineRepository implements VendingMachineR
     private function assertMachineCanBeSaved(VendingMachine $machine): void
     {
         $storedVersion = is_file($this->stateFileOf($machine->id())) ? $this->get($machine->id())->version() : null;
-        if (0 === $machine->version() && null !== $storedVersion) {
+        $isNewButAlreadyStored = 0 === $machine->version() && null !== $storedVersion;
+        $isKnownButMissing = 0 !== $machine->version() && null === $storedVersion;
+        $wasModifiedSinceLoaded = null !== $storedVersion && $storedVersion !== $machine->version();
+        if ($isNewButAlreadyStored) {
             throw CannotSaveMachine::becauseItAlreadyExists($machine->id());
         }
-        if (0 !== $machine->version() && null === $storedVersion) {
+        if ($isKnownButMissing) {
             throw CannotFindMachine::becauseItDoesNotExist($machine->id());
         }
-        if (null !== $storedVersion && $storedVersion !== $machine->version()) {
+        if ($wasModifiedSinceLoaded) {
             throw CannotSaveMachine::becauseItWasModifiedConcurrently($machine->id(), $machine->version(), $storedVersion);
         }
     }
@@ -120,7 +123,9 @@ final readonly class JsonFileVendingMachineRepository implements VendingMachineR
     private function ensureStateDirectoryExists(MachineId $machineId): void
     {
         error_clear_last();
-        if (!is_dir($this->stateDirectory) && !@mkdir($this->stateDirectory, 0o775, true) && !is_dir($this->stateDirectory)) {
+        // Another process may create it between the check and mkdir: look again.
+        $directoryExists = is_dir($this->stateDirectory) || @mkdir($this->stateDirectory, 0o775, true) || is_dir($this->stateDirectory);
+        if (!$directoryExists) {
             throw CannotSaveMachine::becauseStorageIsUnavailable($machineId, self::becauseOfLastError(sprintf('the directory %s cannot be created', $this->stateDirectory)));
         }
     }

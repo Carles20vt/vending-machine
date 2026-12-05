@@ -131,7 +131,8 @@ final class VendingMachine extends AggregateRoot
         $coinsAvailableAsChange = $this->coinsAvailableAsChange();
         $change = $changeMaker->makeChangeFor($changeDue, $coinsAvailableAsChange)
             ?? throw CannotSellProduct::becauseExactChangeIsUnavailable($changeDue);
-        if (!$change->total()->equals($changeDue) || !$coinsAvailableAsChange->contains($change)) {
+        $isTheProposedChangeValid = $change->total()->equals($changeDue) && $coinsAvailableAsChange->contains($change);
+        if (!$isTheProposedChangeValid) {
             throw CannotSellProduct::becauseProposedChangeIsInvalid($changeDue, $change);
         }
 
