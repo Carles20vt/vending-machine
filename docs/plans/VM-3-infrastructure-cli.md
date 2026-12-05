@@ -7,8 +7,8 @@ key: VM-3
 
 ## Status & Timestamps
 
-- **Created:** 2026-12-05 01:10 · **Executed:** 2026-12-05 10:45 · **Verified:** —
-- **Branch:** feature/VM-3-infrastructure-cli · **State:** executed · **Verification evidence:** —
+- **Created:** 2026-12-05 01:10 · **Executed:** 2026-12-05 10:45 · **Verified:** 2026-12-05 11:35
+- **Branch:** feature/VM-3-infrastructure-cli · **State:** verified · **Verification evidence:** —
 
 ## Revision History
 
@@ -205,7 +205,7 @@ Quoted from spec 0001; this text is never edited. This iteration makes the machi
 
 ### Verification & Closure (VER)
 - [x] VER-01 `make qa` green in CI on the pull request (2026-12-05 11:30)
-- [ ] VER-02 Pull request review resolved and merged with `--no-ff`
+- [x] VER-02 Pull request review resolved and merged with `--no-ff` (2026-12-05 11:35)
 
 ### Definition of Done (DOD)
 - [x] DOD-01 Every AC has a test that names it (`@AC-nn` or `#[Group('AC-nn')]`) (2026-12-05 10:45)

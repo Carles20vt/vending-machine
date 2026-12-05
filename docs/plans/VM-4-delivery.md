@@ -8,11 +8,23 @@ key: VM-4
 ## Status & Timestamps
 
 - **Created:** 2026-12-05 11:45 · **Executed:** — · **Verified:** —
-- **Branch:** feature/VM-4-delivery · **State:** draft · **Verification evidence:** —
+- **Branch:** feature/VM-4-delivery · **State:** planned · **Verification evidence:** —
 
 ## Revision History
 
-_No revisions yet._
+### Revision 1 — 2026-12-05 11:43
+
+- **Requested:** answers to Q1–Q8 and the architecture review (APPROVE WITH CHANGES, 0 🛑 · 5 ⚠️ · 3 💡). All findings AR-01 to AR-08 accepted by the developer; licence holder confirmed.
+- **Result:**
+  - The `prod` build installs without the autoloader, copies `src/`, then dumps the authoritative class map, all on the runtime's PHP 8.4 base, and checks the platform requirements (AR-01).
+  - The image creates `var/state` owned by the runtime user; the README documents `-i` for standard input and `--user` for a host mount (AR-02).
+  - `make demo` is for people; `make prod-check` compares the exact output, standard error and exit code on a throwaway volume, and runs in CI (AR-03).
+  - The README adds how the statement was read, a reading path through the code, and the AI-assisted process with human checkpoints (AR-04).
+  - Traceability: exactly one scenario tagged `@AC-nn` per `AC-nn` of the spec, in its own `specification` suite; `conventions.md` and `process.md` corrected (AR-05).
+  - `docs/architecture.md` is the single design tour with two diagrams; the ADR review fixes only false statements (AR-06).
+  - `.dockerignore` becomes an allow-list; MIT `LICENSE` (AR-07).
+  - Checklist completed (AR-08).
+  - Plan approved. The control-flow refactor agreed on the same day is a separate iteration, VM-5, after this one.
 
 ## Table of Contents
 
@@ -58,7 +70,14 @@ And from [`docs/process.md`](../process.md): *VM-4 — Final README, architectur
 
 ## Implementation Nuances
 
-_Filled in after the developer answers Q1–Q8 and the architecture review is triaged._
+- **Q1 → accepted, fixed (AR-01, AR-02).** Stages: `vendor` on `php:8.4-cli-alpine` with the Composer binary: `composer install --no-dev --no-autoloader --no-scripts`, copy `src/`, `composer dump-autoload --no-dev --classmap-authoritative`, `composer check-platform-reqs --no-dev`. `prod` on `php:8.4-cli-alpine`: copies `bin/`, `config/`, `src/`, `vendor/` and `composer.json`; creates a non-root `app` user and `var/state` owned by it; `VOLUME /app/var/state`; `ENTRYPOINT ["bin/vending"]`. `config/*.php` are loaded by path, so the class map does not affect them.
+- **Q2 → accepted (AR-03).** `make prod` builds the image `vending-machine:prod`; `make demo` runs the three challenge examples and `status` on a throwaway volume and prints them.
+- **Q3 → changed (AR-03).** `make prod-check` runs the three examples on a uniquely named volume, compares each standard output exactly, requires an empty standard error and exit code 0, and removes the volume. CI runs it after `make qa`. It catches packaging faults; behaviour stays proven by Behat and `VendingProcessSmokeTest`.
+- **Q4 → accepted with additions (AR-04, AR-06).** Short README: what it is, `make demo`, usage (with `docker run -i` and `--user`), how the statement was read (links to the BRs that settle the open points), a reading path (`bin/vending` → `RunCommand` → `ActionParser` → command bus → handler → aggregate → event → `Dispenser`), how it is tested, the process (spec-driven, AI-assisted, every plan and pull request approved by a human, `git log --first-parent main`), trade-offs and what comes next. Design detail links to `docs/architecture.md` and the ADRs.
+- **Q5 → reduced (AR-06).** `docs/architecture.md` is the single design tour: a layers diagram (with the Deptrac rules) and a sequence diagram of a sale from the console to the dispenser, including the locked save; then ports and adapters, concurrency, and extension points.
+- **Q6 → narrowed (AR-06).** The ADR review fixes statements that are false today; dated references to iterations in accepted ADRs stay as history. `docs/adr/README.md` indexes them.
+- **Q7 → accepted, exact (AR-05).** Rule: every `- **AC-nn:**` line of the spec has exactly one Behat scenario tagged `@AC-nn` (a Scenario Outline counts once; tags on a Feature do not count), and no scenario tags an AC the spec lacks. The test lives in `tests/Specification/` as its own PHPUnit suite, `specification`, run by `make test`.
+- **Q8 → accepted.** Pinned images and actions, CI caching and a staged-only pre-commit hook stay out, listed in the README.
 
 ## Plan of Action
 
@@ -81,27 +100,29 @@ _Filled in after the developer answers Q1–Q8 and the architecture review is tr
 ### Follow-ups (not this PR)
 - The developer makes the repository public and shares the link.
 - Pinned images and actions, CI caching, staged-only pre-commit hook (Q8).
+- VM-5: control-flow refactor (`match`, guard clauses, one level of nesting, named conditions), approved on 2026-12-05.
 
 ## Implementation Checklist
 
 ### Preparation (PRE)
-- [ ] PRE-01 Answers to Q1–Q8 recorded in Implementation Nuances
-- [ ] PRE-02 Architecture review done and its findings triaged
-- [ ] PRE-03 Plan approved
+- [x] PRE-01 Answers to Q1–Q8 recorded in Implementation Nuances (2026-12-05 11:43)
+- [x] PRE-02 Architecture review done and its findings triaged (2026-12-05 11:43)
+- [x] PRE-03 Plan approved (Revision 1) (2026-12-05 11:43)
 
 ### Delivery (DEL)
-- [ ] DEL-01 `prod` image: no dev dependencies, runtime files only, non-root, `bin/vending` entry point, state volume (Q1)
+- [ ] DEL-01 `prod` image: no dev dependencies, authoritative class map built after `src/` on PHP 8.4, platform check, runtime files only, non-root, writable `var/state` volume, `bin/vending` entry point (Q1, AR-01, AR-02)
 - [ ] DEL-02 `make prod` and `make demo` (Q2)
-- [ ] DEL-03 CI builds the `prod` image and checks the demo output (Q3)
+- [ ] DEL-03 `make prod-check` with exact output, empty stderr and exit code 0 on a throwaway volume; run in CI (Q3, AR-03)
+- [ ] DEL-04 `.dockerignore` as an allow-list; MIT `LICENSE` (AR-07)
 
 ### Traceability (TRC)
-- [ ] TRC-01 Spec ↔ Behat traceability test (Q7)
+- [ ] TRC-01 Spec ↔ Behat traceability test in the `specification` suite (Q7, AR-05)
 
 ### Documentation (DOC)
-- [ ] DOC-01 Final README (Q4)
+- [ ] DOC-01 Final README with the statement's reading, a code reading path and the process (Q4, AR-04)
 - [ ] DOC-02 `docs/architecture.md` (Q5)
 - [ ] DOC-03 ADR review and `docs/adr/README.md` (Q6)
-- [ ] DOC-04 Stale comments in code, tests and ADRs; `CLAUDE.md` and `process.md` updated
+- [ ] DOC-04 Stale comments in code and tests; false statements in ADRs; `CLAUDE.md`, `conventions.md` (scenarios are tagged) and `process.md` (test levels, AC-15) updated (AR-05, AR-06)
 - [ ] DOC-05 VM-3 plan VER-02 marked
 
 ### Verification & Closure (VER)
@@ -109,5 +130,5 @@ _Filled in after the developer answers Q1–Q8 and the architecture review is tr
 - [ ] VER-02 Pull request review resolved and merged with `--no-ff`
 
 ### Definition of Done (DOD)
-- [ ] DOD-01 A reviewer can run the three challenge examples with one command and Docker only
+- [ ] DOD-01 `make demo` runs the three challenge examples with Docker and Make only
 - [ ] DOD-02 Every document describes the code as it is; no "later" or "VM-n" promise left unkept
