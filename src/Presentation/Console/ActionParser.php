@@ -35,9 +35,10 @@ final class ActionParser
         $token = trim($token);
         $action = strtoupper($token);
         $coinMinorUnits = AmountNotation::minorUnitsOf($action);
+        $isCoin = null !== $coinMinorUnits;
 
         return match (true) {
-            null !== $coinMinorUnits => new InsertCoin($machineId, $coinMinorUnits),
+            $isCoin => new InsertCoin($machineId, $coinMinorUnits),
             self::isCoinReturn($action) => new ReturnCoins($machineId),
             self::isProductSelection($action) => new SelectProduct($machineId, self::selectorOf($action)),
             self::isService($action) => self::serviceFor($action, $token, $machineId),
