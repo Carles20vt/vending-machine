@@ -43,7 +43,7 @@ final class RunCommand extends Command
     protected function configure(): void
     {
         $this
-            ->setDescription('Runs a comma-separated sequence of actions')
+            ->setDescription('Runs a sequence of actions separated by commas or new lines')
             ->addArgument('sequence', InputArgument::OPTIONAL, 'Actions separated by commas or new lines, for example "1, 0.25, GET-SODA"; read from standard input when omitted');
         MachineOption::addTo($this);
     }

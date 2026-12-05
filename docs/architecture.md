@@ -39,7 +39,7 @@ flowchart LR
 
 ## A sale, end to end
 
-`bin/vending run "1, GET-WATER"` processes one token at a time. Commands return nothing (command–query separation); what leaves the machine is recorded as domain events and handed to the `Dispenser` port only after the machine is saved ([ADR 0005](adr/0005-domain-events-record-what-leaves-the-machine.md), [ADR 0006](adr/0006-lightweight-cqrs-with-three-buses.md)).
+`bin/vending run "1, GET-WATER"` processes one token at a time. Commands return nothing (command–query separation); every change is recorded as a domain event, and the events for what leaves the machine reach the `Dispenser` port only after the machine is saved ([ADR 0005](adr/0005-domain-events-record-what-leaves-the-machine.md), [ADR 0006](adr/0006-lightweight-cqrs-with-three-buses.md)).
 
 ```mermaid
 sequenceDiagram
@@ -83,7 +83,7 @@ A refusal at any step is a named exception ([ADR 0002](adr/0002-named-exceptions
 | `Slot`, `Inventory`, `Selector`, `Product` | value objects | Stock with a capacity per slot (BR-17). |
 | `CoinTube`, `CoinTubes`, `CashBox`, `CoinCollection` | value objects | Change comes only from the tubes and the inserted coins, never from the cash box (BR-11, AC-20). |
 | `ChangeMaker` / `FewestCoinsChangeMaker` | domain service | Fewest coins over bounded stock by dynamic programming; greedy fails on cases such as AC-07 ([ADR 0004](adr/0004-change-calculation-over-bounded-stock.md)). |
-| `CoinInserted`, `CoinsReturned`, `ProductVended`, `MachineServiced` | domain events | What leaves the machine, in dispensing order. |
+| `CoinInserted`, `CoinsReturned`, `ProductVended`, `MachineServiced` | domain events | What happened. The last three drive the `Dispenser`, in dispensing order; `CoinInserted` has no subscriber yet. |
 | `VendingMachineRepository` | domain interface | Owns the version: new at 0, conflict when the stored version moved on (BR-22). |
 
 ## Ports and adapters

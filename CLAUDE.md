@@ -27,7 +27,7 @@ Guidance for AI coding agents working in this repository.
 ```bash
 make build      # build the Docker dev image
 make install    # composer install
-make qa         # coding style + PHPStan + Deptrac + all tests (what CI runs)
+make qa         # composer audit + coding style + PHPStan + Deptrac + all tests (what CI runs)
 make test       # unit, integration, specification and acceptance suites
 make cs-fix     # fix the coding style
 make hooks      # install the pre-commit hook

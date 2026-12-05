@@ -7,7 +7,7 @@ key: VM-4
 
 ## Status & Timestamps
 
-- **Created:** 2026-12-05 11:45 · **Executed:** 2026-12-05 11:47 · **Verified:** —
+- **Created:** 2026-12-05 11:40 · **Executed:** 2026-12-05 11:47 · **Verified:** —
 - **Branch:** feature/VM-4-delivery · **State:** executed · **Verification evidence:** —
 
 ## Revision History
@@ -25,6 +25,18 @@ key: VM-4
   - `.dockerignore` becomes an allow-list; MIT `LICENSE` (AR-07).
   - Checklist completed (AR-08).
   - Plan approved. The control-flow refactor agreed on the same day is a separate iteration, VM-5, after this one.
+
+### Revision 2 — 2026-12-05 12:06
+
+- **Requested:** pull request review (APPROVE WITH CHANGES, 0 🛑 · 2 ⚠️ · 6 💡). PRR-01 to PRR-04 and PRR-06 to PRR-08 accepted; PRR-05 accepted in part (the base image's extra PHP tools stay).
+- **Result:**
+  - The traceability reader scans features recursively, counts every scenario keyword (`Example` included), refuses a criterion tag on a Feature or an Examples table, and refuses a criterion line written in another format; its own tests prove each case (PRR-01).
+  - README claims match the repository: architecture reviews from the domain iteration on, exit codes beyond 1 and 2, the `fsync` evolution now in ADR 0007, one merge per iteration after the specification (PRR-02).
+  - `make demo` stops on the first failure; `make prod-check` also covers standard input, the Euro machine and `status` (PRR-03, PRR-04).
+  - The image uses the production `php.ini` with errors on standard error, and an absolute entry point (PRR-05).
+  - `CoinInserted` is described as a recorded fact without a subscriber (PRR-06).
+  - Stale statements fixed in `RunCommand`, ADR 0003, this plan and `CLAUDE.md` (PRR-07).
+  - Every row of "How the statement was read" cites the criterion that tests it (PRR-08).
 
 ## Table of Contents
 
@@ -84,10 +96,10 @@ And from [`docs/process.md`](../process.md): *VM-4 — Final README, architectur
 ### Delivery (Docker, Makefile, CI)
 - `Dockerfile`: `vendor` stage (Composer, no dev dependencies, authoritative class map) and `prod` stage (runtime files only, non-root, entry point `bin/vending`, state volume). `.dockerignore` keeps tests, docs and caches out of the context.
 - `Makefile`: `prod` and `demo` (Q2).
-- CI: build the `prod` stage and run `make demo` with its expected output (Q3).
+- CI: build the `prod` stage and run `make prod-check` (Q3, AR-03).
 
 ### Traceability
-- `tests/Integration/Specification/AcceptanceCriteriaTraceabilityTest.php`: spec ↔ `features/*.feature` tags (Q7).
+- `tests/Specification/AcceptanceCriteriaTraceabilityTest.php`, its own `specification` suite: spec ↔ `features/**/*.feature` tags (Q7, AR-05).
 
 ### Documentation
 - `README.md`: final version (Q4).
@@ -124,6 +136,16 @@ And from [`docs/process.md`](../process.md): *VM-4 — Final README, architectur
 - [x] DOC-03 ADR review and `docs/adr/README.md` (Q6) (2026-12-05 11:47)
 - [x] DOC-04 Stale comments in code and tests; false statements in ADRs; `CLAUDE.md`, `conventions.md` (scenarios are tagged) and `process.md` (test levels, AC-15) updated (AR-05, AR-06) (2026-12-05 11:47)
 - [x] DOC-05 VM-3 plan VER-02 marked (2026-12-05 11:47)
+
+### Pull Request Review Items (PRR)
+- [x] PRR-01 Traceability reader as strict as Behat (2026-12-05 12:06)
+- [x] PRR-02 README claims match the repository (2026-12-05 12:06)
+- [x] PRR-03 `make demo` stops on failure (2026-12-05 12:06)
+- [x] PRR-04 `prod-check` covers stdin, euro and status (2026-12-05 12:06)
+- [x] PRR-05 Production `php.ini`, errors on stderr, absolute entry point (2026-12-05 12:06)
+- [x] PRR-06 `CoinInserted` described accurately (2026-12-05 12:06)
+- [x] PRR-07 Stale statements fixed (2026-12-05 12:06)
+- [x] PRR-08 Every reading of the statement cites its criterion (2026-12-05 12:06)
 
 ### Verification & Closure (VER)
 - [ ] VER-01 `make qa` green in CI on the pull request

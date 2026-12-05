@@ -23,7 +23,7 @@ Dispensing must never happen for a change that was not stored: if the save fails
 
    A refusal records nothing.
 3. **`AggregateRoot`** (SharedKernel) keeps the events; `pullDomainEvents()` hands them over and clears them.
-4. **Publication after the save** (VM-2): the command handler loads the machine, runs the command, saves it, and only then publishes the events. An application subscriber reacts to them and drives the `Dispenser`.
+4. **Publication after the save** (VM-2): the command handler loads the machine, runs the command, saves it, and only then publishes the events. An application subscriber reacts to the three events that move something out of the machine (`CoinsReturned`, `ProductVended`, `MachineServiced`) and drives the `Dispenser`. `CoinInserted` records a fact nothing dispenses; it has no subscriber today and is there for a display or an audit log.
 5. **Events carry no timestamp or event id.** Such metadata belongs to the event bus envelope, which keeps the domain free of a clock and its tests deterministic.
 
 ## Consequences
