@@ -54,11 +54,11 @@ No business rules are implemented in this iteration. It prepares everything the 
 - Conventions, development process, ADR 0001 (Explicit Architecture) and ADR 0002 (named exceptions).
 
 ### Design decisions
-- The production image stage is added in VM-3, together with the console entry point it runs.
+- The production image stage is added in VM-3, together with the console entry point it runs. Moved to VM-4 (VM-3 plan, AR-10).
 
 ### Follow-ups (not this PR)
-- VM-3: switch PHPUnit back to `failOnEmptyTestSuite="true"` (PRR-07).
-- VM-3: add `bin/` to PHPStan and to the PHP-CS-Fixer finder when the console entry point exists (PRR-06).
+- VM-3: switch PHPUnit back to `failOnEmptyTestSuite="true"` (PRR-07). Done earlier, in VM-2 (DOD-02).
+- VM-3: add `bin/` to PHPStan and to the PHP-CS-Fixer finder when the console entry point exists (PRR-06). Done in VM-3 (TOOL-01).
 - Later: pin base images and actions to digests or SHAs, and add Composer and Docker layer caching to CI (PRR-11, part not taken).
 - Later: check only the staged content in the pre-commit hook (PRR-05, part not taken).
 

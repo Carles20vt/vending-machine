@@ -7,8 +7,8 @@ key: VM-3
 
 ## Status & Timestamps
 
-- **Created:** 2026-12-05 01:10 · **Executed:** — · **Verified:** —
-- **Branch:** feature/VM-3-infrastructure-cli · **State:** planned · **Verification evidence:** —
+- **Created:** 2026-12-05 01:10 · **Executed:** 2026-12-05 10:45 · **Verified:** —
+- **Branch:** feature/VM-3-infrastructure-cli · **State:** executed · **Verification evidence:** —
 
 ## Revision History
 
@@ -27,6 +27,16 @@ key: VM-3
   - No interactive command, no intermediate `Action` classes; `run` also reads standard input; the Docker `prod` stage moves to VM-4 (AR-10).
   - Checklist completed (AR-11).
   - Plan approved.
+
+### Revision 2 — 2026-12-05 10:45
+
+- **Requested:** implementation details that the approved plan left open (no change of scope).
+- **Result:**
+  - `config/machines.php` returns the presets as arrays of scalars; `config/services.php` turns each one into an `InstallMachine` service definition, because container arguments cannot hold objects. `MachineOnFirstUse` still receives `array<string, InstallMachine>`.
+  - The composition root is split into `config/services.php` (definitions), `config/container.php` (compiled container for a state directory) and `config/application.php` (console application), shared by `bin/vending` and the tests.
+  - Usage errors are named exceptions of the console layer: `CannotUseMachine::becauseItHasNoPreset` (`MACHINE_HAS_NO_PRESET`) and `CannotRunSequence::becauseSequenceIsEmpty` (`SEQUENCE_IS_EMPTY`). `run` without an argument on a terminal treats the input as empty instead of waiting.
+  - A storage failure in the middle of a sequence prints the pending response (a refused coin given back) and stops with exit code 1.
+  - Exit codes, standard input and the status screen are also covered by a PHPUnit test of the console through the real wiring.
 
 ## Table of Contents
 
@@ -143,37 +153,37 @@ Quoted from spec 0001; this text is never edited. This iteration makes the machi
 - [x] PRE-03 Plan approved (Revision 1) (2026-12-05 10:30)
 
 ### Domain and dependencies (DEP)
-- [ ] DEP-01 `symfony/console` and `symfony/dependency-injection` added
-- [ ] DEP-02 `CannotLoadMachine` and `CannotSaveMachine::becauseStorageIsUnavailable` (AR-03)
+- [x] DEP-01 `symfony/console` and `symfony/dependency-injection` added (2026-12-05 10:28)
+- [x] DEP-02 `CannotLoadMachine` and `CannotSaveMachine::becauseStorageIsUnavailable` (AR-03) (2026-12-05 10:28)
 
 ### Infrastructure (INF)
-- [ ] INF-01 Shared repository contract test replaces the in-memory test of VM-2
-- [ ] INF-02 `JsonFileVendingMachineRepository` passes the contract, with lock file, atomic rename and named storage failures (BR-22, AR-01)
-- [ ] INF-03 Two instances and two processes on one state directory cannot lose an update (AR-01)
+- [x] INF-01 Shared repository contract test replaces the in-memory test of VM-2 (2026-12-05 10:29)
+- [x] INF-02 `JsonFileVendingMachineRepository` passes the contract, with lock file, atomic rename and named storage failures (BR-22, AR-01) (2026-12-05 10:30)
+- [x] INF-03 Two instances and two processes on one state directory cannot lose an update (AR-01) (2026-12-05 10:31)
 
 ### Presentation (CLI)
-- [ ] CLI-01 `AmountNotation` (BR-01)
-- [ ] CLI-02 `ActionParser` and `CannotParseAction` with the grammar of AR-04 (BR-23)
-- [ ] CLI-03 `ConsoleDispenser` and `ErrorPresenter`, refused coins handed back (AR-05)
-- [ ] CLI-04 `config/machines.php`, `config/services.php`, `MachineOnFirstUse` and `bin/vending` (Q4, Q5)
-- [ ] CLI-05 `run` (argument or standard input) and `status`, exit codes 0/1/2 (Q7)
+- [x] CLI-01 `AmountNotation` (BR-01) (2026-12-05 10:32)
+- [x] CLI-02 `ActionParser` and `CannotParseAction` with the grammar of AR-04 (BR-23) (2026-12-05 10:32)
+- [x] CLI-03 `ConsoleDispenser` and `ErrorPresenter`, refused coins handed back (AR-05) (2026-12-05 10:33)
+- [x] CLI-04 `config/machines.php`, `config/services.php`, `MachineOnFirstUse` and `bin/vending` (Q4, Q5) (2026-12-05 10:40)
+- [x] CLI-05 `run` (argument or standard input) and `status`, exit codes 0/1/2 (Q7) (2026-12-05 10:40)
 
 ### Acceptance (ACC)
-- [ ] ACC-01 `VendingMachineContext`: fresh container per step, stdout and stderr apart, repository Givens
-- [ ] ACC-02 Scenarios AC-01 to AC-20, AC-15 at repository level (deviation recorded)
-- [ ] ACC-03 Real-process smoke test of the three challenge examples
+- [x] ACC-01 `VendingMachineContext`: fresh container per step, stdout and stderr apart, repository Givens (2026-12-05 10:40)
+- [x] ACC-02 Scenarios AC-01 to AC-20, AC-15 at repository level (deviation recorded) (2026-12-05 10:40)
+- [x] ACC-03 Real-process smoke test of the three challenge examples (2026-12-05 10:40)
 
 ### Tooling (TOOL)
-- [ ] TOOL-01 PHPStan and coding style cover `bin/` and `config/`; `make reset`
+- [x] TOOL-01 PHPStan and coding style cover `bin/` and `config/`; `make reset` (2026-12-05 10:41)
 
 ### Documentation (DOC)
-- [ ] DOC-01 ADR 0007
-- [ ] DOC-02 ADR 0002 table and README usage section
+- [x] DOC-01 ADR 0007 (2026-12-05 10:45)
+- [x] DOC-02 ADR 0002 table and README usage section (2026-12-05 10:45)
 
 ### Verification & Closure (VER)
 - [ ] VER-01 `make qa` green in CI on the pull request
 - [ ] VER-02 Pull request review resolved and merged with `--no-ff`
 
 ### Definition of Done (DOD)
-- [ ] DOD-01 Every AC has a test that names it (`@AC-nn` or `#[Group('AC-nn')]`)
-- [ ] DOD-02 The challenge's example sequences produce the expected output through `bin/vending`
+- [x] DOD-01 Every AC has a test that names it (`@AC-nn` or `#[Group('AC-nn')]`) (2026-12-05 10:45)
+- [x] DOD-02 The challenge's example sequences produce the expected output through `bin/vending` (2026-12-05 10:45)

@@ -21,8 +21,8 @@ Use **named exceptions**, organised by the action that failed.
    | Layer | Exceptions |
    |---|---|
    | Domain | business rule refusals, under an abstract `VendingMachineException` (extends `\DomainException`); invalid value objects (`CannotCreateMoney`); and the repository contract (`CannotFindMachine`, `CannotSaveMachine::becauseItWasModifiedConcurrently | becauseItAlreadyExists`), because the repository interface lives in the Domain (ADR 0001) |
-   | Infrastructure | technical failures (I/O, network) wrapped into the port's exception, so the Core never sees storage details |
-   | Presentation | `CannotParseAction::becauseTokenIsNotRecognised`; unrecognised input never reaches the Core |
+   | Infrastructure | technical failures (I/O, unreadable files) wrapped into the port's named exceptions, `CannotLoadMachine::becauseStoredStateIsUnreadable` and `CannotSaveMachine::becauseStorageIsUnavailable`, so the Core never sees storage details |
+   | Presentation | `CannotParseAction::becauseTokenIsNotRecognised`, so unrecognised input never reaches the Core; and the console's usage errors, `CannotUseMachine::becauseItHasNoPreset` and `CannotRunSequence::becauseSequenceIsEmpty`. They extend `VendingMachineException`, so one presenter handles every refusal |
 
 5. **Validate, then mutate.** The aggregate checks every invariant before changing any state. A thrown exception therefore leaves it untouched, which guarantees the atomic sale of BR-14.
 6. **One translation point.** Only the outermost adapter catches exceptions and turns them into output. `\Throwable` is never caught in the Core.
