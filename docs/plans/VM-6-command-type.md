@@ -8,7 +8,7 @@ key: VM-6
 ## Status & Timestamps
 
 - **Created:** 2026-12-05 12:48 · **Executed:** 2026-12-05 13:00 · **Verified:** —
-- **Branch:** feature/VM-6-command-type · **State:** executed · **Verification evidence:** `make qa` and `make prod-check` green locally; CI pending on the pull request
+- **Branch:** feature/VM-6-command-type · **State:** executed · **Verification evidence:** CI green on pull request #7 (`make qa`, `make prod-check`); `tools/control-flow-scan.php` 0 breaches
 
 ## Revision History
 
@@ -129,7 +129,7 @@ Option A of the proposal was chosen: a marker interface `Command` in `Core/Port`
 - [x] PRR-05 DOD-01 and CMD-02 evidence exact (2026-12-05 13:18)
 
 ### Verification & Closure (VER)
-- [ ] VER-01 `make qa` and `make prod-check` green in CI on the pull request
+- [x] VER-01 `make qa` and `make prod-check` green in CI on the pull request (2026-12-05 13:34)
 - [ ] VER-02 Pull request review resolved and merged with `--no-ff`
 
 ### Definition of Done (DOD)
