@@ -31,13 +31,180 @@ docker run --rm -v vending-state:/app/var/state vending-machine:prod status
 docker run --rm -v vending-state:/app/var/state vending-machine:prod --machine=euro run "0.50, 0.20, GET-WATER"
 ```
 
-The named volume keeps the machine between runs. To store it in a host directory instead, add `--user "$(id -u):$(id -g)"` so the container can write there. With PHP 8.4 and Composer on the host, `bin/vending` works directly (`composer install` first).
+The named volume keeps the machine between runs. To store it in a host directory instead, add `--user "$(id -u):$(id -g)"` so the container can write there. With PHP 8.4 and Composer on the host, `bin/vending` works directly (`composer install` first); [Try every option](#try-every-option) runs each action that way.
 
 - **Actions:** coins (`0.05`, `0.10`, `0.25`, `1`), `GET-WATER`, `GET-JUICE`, `GET-SODA`, `RETURN-COIN`, and `SERVICE [<SELECTOR>=units …] [<coin>=count …]`, separated by commas or new lines.
 - **Output:** what leaves the machine on standard output (`-> …`), refusals on standard error (`! <message> [<ERROR_CODE>]`). A refused action does not stop the sequence; a refused coin is given back.
 - **Storage:** an SQLite database, `vending.sqlite` in the state directory, by default. `VENDING_STORAGE=json` keeps one JSON file per machine instead (`docker run -e VENDING_STORAGE=json …`, or `make demo VENDING_STORAGE=json`), and `VENDING_DATABASE_URL` points the database elsewhere. On the host, `VENDING_STATE_DIR` sets the state directory.
 - **Exit codes:** `0` the sequence ran (refusals included), `2` usage error (unknown machine, empty input, unknown storage), anything else a failure: `1` for storage, or for an unexpected error such as an invalid preset.
 - **Machines:** `default` (the challenge's coins) and `euro`, installed from `config/machines.php` the first time they are used; `make reset` forgets them on the host.
+
+## Try every option
+
+On the host, with PHP 8.4 (with `pdo_sqlite`) and Composer. Start from an empty state directory so the output matches, and run the examples in order: each one continues from the machine the previous one left.
+
+```bash
+composer install
+export VENDING_STATE_DIR="$(mktemp -d)"
+```
+
+In the output, `->` lines are standard output (what leaves the machine), `!` lines are standard error (a refusal), and `# exit N` is the exit code.
+
+**The challenge's examples.**
+
+```text
+$ bin/vending run "1, 0.25, 0.25, GET-SODA"
+-> SODA
+# exit 0
+$ bin/vending run "0.10, 0.10, RETURN-COIN"
+-> 0.10, 0.10
+# exit 0
+$ bin/vending run "1, GET-WATER"
+-> WATER, 0.25, 0.10
+# exit 0
+```
+
+**A refusal does not stop the sequence.** A refused coin is given back at once; an unknown selector or token is reported and skipped.
+
+```text
+$ bin/vending run "0.01, 2, 0.25, GET-COFFEE, HELLO, RETURN-COIN"
+! The machine does not accept coins of 0.01. [COIN_DENOMINATION_IS_NOT_ACCEPTED]
+-> 0.01
+! The machine does not accept coins of 2.00. [COIN_DENOMINATION_IS_NOT_ACCEPTED]
+-> 2
+! The machine has no product under the selector COFFEE. [SELECTOR_IS_UNKNOWN]
+! The input "HELLO" is not recognised. [TOKEN_IS_NOT_RECOGNISED]
+-> 0.25
+# exit 0
+```
+
+**Standard input**, one action per line, when `run` has no argument.
+
+```text
+$ printf '0.25\n0.25\nRETURN-COIN\n' | bin/vending run
+-> 0.25, 0.25
+# exit 0
+```
+
+**The balance stays in the machine between runs.** Coins inserted and not spent wait for the next run, as they would in a real machine; `RETURN-COIN` gives them back, and `status` shows them.
+
+```text
+$ bin/vending run "0.25, 0.25"
+# exit 0
+$ bin/vending status
+Machine default
+Balance 0.50 of 5
+Inserted coins: 0.25, 0.25
+Products:
+  WATER  Water      0.65  9/10
+  JUICE  Juice         1  10/10
+  SODA   Soda       1.50  9/10
+In stock: WATER, JUICE, SODA
+Coin tubes:
+    0.25  11/50
+    0.10  9/50
+    0.05  10/50
+Cash box: 1, 1
+# exit 0
+$ bin/vending run "1, GET-SODA"
+-> SODA
+# exit 0
+$ bin/vending run "1, GET-SODA"
+! A balance of 1.00 does not cover the price of 1.50. [FUNDS_ARE_INSUFFICIENT]
+# exit 0
+$ bin/vending run "RETURN-COIN"
+-> 1
+# exit 0
+```
+
+**`SERVICE`** sets the units of each slot and the coins in each tube, and gives out the cash box; a bare `SERVICE` only collects the cash box. A count above the capacity is refused and nothing changes. With the tubes empty, a sale that needs change is refused, and `status` marks the sold-out product and lists what can be bought now. Anyone at the console can run `SERVICE`: the challenge asks for no authentication, and an HTTP adapter would protect it by role without touching the Core.
+
+```text
+$ bin/vending run "SERVICE WATER=0 0.25=0 0.10=0 0.05=0"
+-> 1, 1, 1
+# exit 0
+$ bin/vending run "1, 1, GET-WATER, GET-SODA, RETURN-COIN"
+! The product WATER is sold out. [PRODUCT_IS_SOLD_OUT]
+! The machine cannot make exact change of 0.50. [EXACT_CHANGE_IS_UNAVAILABLE]
+-> 1, 1
+# exit 0
+$ bin/vending run "SERVICE WATER=11"
+! The slot WATER holds at most 10 units, 11 given. [SLOT_QUANTITY_EXCEEDS_CAPACITY]
+# exit 0
+$ bin/vending run "1, GET-JUICE, SERVICE"
+-> JUICE
+-> 1
+# exit 0
+$ bin/vending status
+Machine default
+Balance 0 of 5
+Inserted coins: none
+Products:
+  WATER  Water      0.65  0/10  SOLD OUT
+  JUICE  Juice         1  9/10
+  SODA   Soda       1.50  8/10
+In stock: JUICE, SODA
+Coin tubes:
+    0.25  0/50
+    0.10  0/50
+    0.05  0/50
+Cash box: none
+# exit 0
+```
+
+**The maximum balance** refuses a coin that would exceed it, and gives the coin back.
+
+```text
+$ bin/vending run "1, 1, 1, 1, 1, 1, RETURN-COIN"
+! A coin of 1.00 would raise the balance of 5.00 above the maximum of 5.00. [MAXIMUM_BALANCE_WOULD_BE_EXCEEDED]
+-> 1
+-> 1, 1, 1, 1, 1
+# exit 0
+```
+
+**Another machine**, with Euro coins, from its preset in `config/machines.php`.
+
+```text
+$ bin/vending --machine=euro run "0.50, 0.20, GET-WATER"
+-> WATER, 0.05
+# exit 0
+```
+
+**The JSON store** instead of the database, beside it in the same state directory: each store keeps its own machines.
+
+```text
+$ ls "$VENDING_STATE_DIR"
+vending.sqlite
+$ VENDING_STORAGE=json bin/vending run "0.25"
+# exit 0
+$ ls "$VENDING_STATE_DIR"
+default.json
+default.lock
+vending.sqlite
+$ VENDING_STORAGE=json bin/vending run "RETURN-COIN"
+-> 0.25
+# exit 0
+```
+
+**Exit codes:** `2` for a usage error, `1` for a storage failure, here a state file that is not JSON.
+
+```text
+$ bin/vending run ""
+! The sequence of actions is empty. [SEQUENCE_IS_EMPTY]
+# exit 2
+$ bin/vending --machine=nope status
+! There is no machine "nope" to install. [MACHINE_HAS_NO_PRESET]
+# exit 2
+$ VENDING_STORAGE=redis bin/vending status
+! There is no storage "redis"; use "database" or "json". [STORAGE_IS_UNKNOWN]
+# exit 2
+$ echo '{not json' > "$VENDING_STATE_DIR/default.json"
+$ VENDING_STORAGE=json bin/vending status
+! The stored state of the machine default cannot be read: Syntax error [STORED_STATE_IS_UNREADABLE]
+# exit 1
+```
+
+`VENDING_DATABASE_URL` points the database elsewhere, for example `pdo-sqlite:////tmp/other.sqlite`. To start again, delete the state directory (`rm -rf "$VENDING_STATE_DIR"`); without `VENDING_STATE_DIR`, the machines live in `var/state` and `make reset` deletes them.
 
 ## How the statement was read
 
@@ -91,7 +258,7 @@ Test doubles are hand-written stubs; no mocking framework. CI runs `make qa` and
 
 ## How it was built
 
-Spec-driven, in eight iterations, each a pull request with its plan in [docs/plans/](docs/plans/) ([process](docs/process.md)):
+Spec-driven, in nine iterations, each a pull request with its plan in [docs/plans/](docs/plans/) ([process](docs/process.md)):
 
 - The specification and each plan were written and approved before any code.
 - From the domain iteration on, each plan went through an architecture review, and every pull request through a code review, by a reviewer without prior context; every finding was accepted or rejected by the developer, and the plans record which.
