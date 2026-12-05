@@ -21,7 +21,9 @@ use Symfony\Component\Console\Output\OutputInterface;
  *
  * A refused action is reported on standard error and the sequence goes on
  * (BR-23); a refused coin is given back. Exit codes: 0 when the sequence ran,
- * 1 when storage fails, 2 for a usage error.
+ * 1 when storage fails, 2 for a usage error. Any other refusal while the
+ * machine is being prepared means its preset is invalid: a configuration bug
+ * that propagates instead of passing for a storage failure.
  */
 final class RunCommand extends Command
 {
@@ -58,8 +60,11 @@ final class RunCommand extends Command
             $errorOutput->writeln($this->errorPresenter->lineFor($usageError));
 
             return self::USAGE_ERROR;
-        } catch (VendingMachineException $storageFailure) {
-            $errorOutput->writeln($this->errorPresenter->lineFor($storageFailure));
+        } catch (VendingMachineException $failure) {
+            if (!$this->errorPresenter->isStorageFailure($failure)) {
+                throw $failure;
+            }
+            $errorOutput->writeln($this->errorPresenter->lineFor($failure));
 
             return self::STORAGE_FAILURE;
         }

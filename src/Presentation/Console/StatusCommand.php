@@ -45,8 +45,11 @@ final class StatusCommand extends Command
             $errorOutput->writeln($this->errorPresenter->lineFor($usageError));
 
             return RunCommand::USAGE_ERROR;
-        } catch (VendingMachineException $storageFailure) {
-            $errorOutput->writeln($this->errorPresenter->lineFor($storageFailure));
+        } catch (VendingMachineException $failure) {
+            if (!$this->errorPresenter->isStorageFailure($failure)) {
+                throw $failure;
+            }
+            $errorOutput->writeln($this->errorPresenter->lineFor($failure));
 
             return RunCommand::STORAGE_FAILURE;
         }
