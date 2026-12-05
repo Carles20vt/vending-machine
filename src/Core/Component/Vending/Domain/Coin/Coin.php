@@ -19,11 +19,6 @@ final readonly class Coin
         }
     }
 
-    public static function of(Money $value): self
-    {
-        return new self($value);
-    }
-
     public static function ofMinorUnits(int $minorUnits): self
     {
         if ($minorUnits <= 0) {

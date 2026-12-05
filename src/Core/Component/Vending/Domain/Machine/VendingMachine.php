@@ -164,7 +164,7 @@ final class VendingMachine extends AggregateRoot
     private function inventoryAfter(ServiceInstructions $instructions): Inventory
     {
         $inventory = $this->inventory;
-        foreach ($instructions->unitsBySelector() as $selector => $units) {
+        foreach ($instructions->slotSettings() as [$selector, $units]) {
             $slot = $inventory->findSlotFor($selector)
                 ?? throw CannotServiceMachine::becauseSelectorIsUnknown($selector);
             if ($units > $slot->capacity()) {
@@ -182,7 +182,7 @@ final class VendingMachine extends AggregateRoot
     private function coinTubesAfter(ServiceInstructions $instructions): CoinTubes
     {
         $coinTubes = $this->coinTubes;
-        foreach ($instructions->coinCountsByCoin() as $coin => $count) {
+        foreach ($instructions->coinTubeSettings() as [$coin, $count]) {
             $tube = $coinTubes->findTubeFor($coin)
                 ?? throw CannotServiceMachine::becauseCoinHasNoTube($coin);
             if ($count > $tube->capacity()) {
