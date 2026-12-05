@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core\Component\Vending\Domain\Machine;
 
 use App\Core\Component\Vending\Domain\Exception\CannotFindMachine;
+use App\Core\Component\Vending\Domain\Exception\CannotLoadMachine;
 use App\Core\Component\Vending\Domain\Exception\CannotSaveMachine;
 
 /**
@@ -19,6 +20,7 @@ interface VendingMachineRepository
 {
     /**
      * @throws CannotFindMachine
+     * @throws CannotLoadMachine when the stored state cannot be read back
      */
     public function get(MachineId $machineId): VendingMachine;
 

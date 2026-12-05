@@ -30,4 +30,13 @@ final class CannotSaveMachine extends VendingMachineException
             ['machineId' => $machineId->toString(), 'loadedVersion' => $loadedVersion, 'storedVersion' => $storedVersion],
         );
     }
+
+    public static function becauseStorageIsUnavailable(MachineId $machineId, string $reason): self
+    {
+        return new self(
+            sprintf('The machine %s cannot be stored: %s', $machineId->toString(), $reason),
+            'STORAGE_IS_UNAVAILABLE',
+            ['machineId' => $machineId->toString(), 'reason' => $reason],
+        );
+    }
 }
