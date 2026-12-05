@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core\Component\Vending\Domain\Product;
 
 use App\Core\Component\Vending\Domain\Exception\CannotDefineInventory;
+use App\Core\SharedKernel\Specification\Specification;
 
 /**
  * The slots of the machine, by selector. The catalogue is whatever slots are
@@ -50,5 +51,20 @@ final readonly class Inventory
     public function slots(): array
     {
         return array_values($this->slotsBySelectorCode);
+    }
+
+    /**
+     * The slots the specification is satisfied by, in slot order.
+     *
+     * @param Specification<Slot> $specification
+     *
+     * @return list<Slot>
+     */
+    public function slotsSatisfying(Specification $specification): array
+    {
+        return array_values(array_filter(
+            $this->slotsBySelectorCode,
+            $specification->isSatisfiedBy(...),
+        ));
     }
 }

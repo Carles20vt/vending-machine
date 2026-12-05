@@ -21,7 +21,7 @@ flowchart LR
             dom["Domain: VendingMachine aggregate, value objects,<br/>change maker, events, exceptions, repository interface"]
         end
         port["Port: CommandBus, QueryBus, EventBus,<br/>Command and Query markers"]
-        sk["SharedKernel: AggregateRoot, DomainEvent"]
+        sk["SharedKernel: AggregateRoot, DomainEvent,<br/>Specification"]
     end
     subgraph Infrastructure["Infrastructure (driven adapters)"]
         bus["Messenger buses"]
@@ -36,6 +36,28 @@ flowchart LR
     bus --> port
     repo --> dom
 ```
+
+## Where things are
+
+The folders follow the Explicit Architecture reference layout (`Core/Component/<Context>/{Application,Domain}`, `Core/Port`, `Core/SharedKernel`, `Infrastructure`, `Presentation`). Inside the Domain they group by concept (`Cash`, `Change`, `Coin`, `Machine`, `Money`, `Product`), except `Event` and `Exception`, which group by kind so every event and every named refusal can be read in one place. Inside the Application they group by CQRS role.
+
+| Concept | Where | Example |
+|---|---|---|
+| Use case | `Application/Command/*Handler`, `Application/Query/*Handler` | `SelectProductHandler`: load, act, save, publish. With CQRS a handler is the use case; there is no separate application service class, because each handler is a few lines. |
+| Command / query | `Application/Command`, `Application/Query` | `SelectProduct`, `GetMachineStatus` (with its view, `MachineStatusView`) |
+| Event subscriber | `Application/Subscriber` | `DispenseWhatLeavesTheMachine` |
+| Aggregate | `Domain/Machine` | `VendingMachine` |
+| Value objects | `Domain/{Money,Coin,Product,Cash}` | `Money`, `Coin`, `Slot`, `CoinTubes` |
+| Domain service | `Domain/Change` | `ChangeMaker` / `FewestCoinsChangeMaker` |
+| Domain rule shared by adapters | `Domain/Machine` | `SaveRefusal` (the version rule of every repository) |
+| Specification | base in `Core/SharedKernel/Specification`, rules in the component's Domain | `SlotIsSoldOut`: refuses the sale and selects what is in stock for the status ([ADR 0011](adr/0011-specification-objects-for-rules-that-both-validate-and-select.md)) |
+| Domain events, named refusals | `Domain/Event`, `Domain/Exception` | `ProductVended`, `CannotSellProduct` |
+| Ports | `Core/Port` (buses), `Application/Port` (`Dispenser`), `Domain/Machine` (`VendingMachineRepository`) | The repository interface lives beside the aggregate it stores (ADR 0001). |
+| Driven adapters | `Infrastructure/<concern>/<technology>` | `Persistence/Dbal`, `Persistence/JsonFile`, `Bus/Messenger` |
+| Driving adapters | `Presentation/Console` | `RunCommand`, `StatusCommand` |
+| Composition root | `bin/`, `config/` | `config/services.php` |
+
+**Why a `Component` level with one context.** `Vending` is the only bounded context today. The level keeps the reference layout and leaves room for a second context (payments, fleet) beside it without moving any code; Deptrac already reads components from it.
 
 ## A sale, end to end
 
@@ -81,6 +103,7 @@ A refusal at any step is a named exception ([ADR 0002](adr/0002-named-exceptions
 | `VendingMachine` | aggregate root | Inventory, coin tubes, cash box, inserted coins, maximum balance, version. Every rule of the spec that involves several of them lives here. |
 | `Money`, `Coin`, `CoinSet`, `Denomination` | value objects | Integer minor units ([ADR 0003](adr/0003-money-and-configurable-coin-sets.md)); the coin set says which coins are accepted and which can be given as change. |
 | `Slot`, `Inventory`, `Selector`, `Product` | value objects | Stock with a capacity per slot (BR-17). |
+| `SlotIsSoldOut` | specification | A slot with no units cannot sell (BR-08). The sale refuses with it; the status marks sold-out rows and lists what is in stock with its negation ([ADR 0011](adr/0011-specification-objects-for-rules-that-both-validate-and-select.md)). |
 | `CoinTube`, `CoinTubes`, `CashBox`, `CoinCollection` | value objects | Change comes only from the tubes and the inserted coins, never from the cash box (BR-11, AC-20). |
 | `ChangeMaker` / `FewestCoinsChangeMaker` | domain service | Fewest coins over bounded stock by dynamic programming; greedy fails on cases such as AC-07 ([ADR 0004](adr/0004-change-calculation-over-bounded-stock.md)). |
 | `CoinInserted`, `CoinsReturned`, `ProductVended`, `MachineServiced` | domain events | What happened. The last three drive the `Dispenser`, in dispensing order; `CoinInserted` has no subscriber yet. |
@@ -114,6 +137,7 @@ Every `bin/vending` call is a new process, and two can change the same machine a
 | PostgreSQL | `VENDING_DATABASE_URL=pdo-pgsql://…` and `pdo_pgsql` in the image; a `lock_timeout` in place of SQLite's busy timeout; schema changes through Doctrine Migrations | the Core, the adapter's SQL |
 | Reliable dispensing | store events with the machine (transactional outbox) and dispense from the outbox with retries | the aggregate, the events |
 | Asynchronous subscribers | a Messenger transport behind `EventBus` | the subscribers |
+| Service-person authentication | a role check in the driving adapter (an HTTP API would protect `SERVICE` by role); anyone at the console can service the machine today | the Core |
 | Retry on conflict | a command-bus middleware that reruns load–command–save a bounded number of times | the handlers |
 | Another coin set or catalogue | a preset in `config/machines.php` | all code |
 | Another bounded context (payments, fleet) | a new `Core/Component/<Context>` | the Vending component |

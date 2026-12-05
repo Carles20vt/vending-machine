@@ -52,6 +52,22 @@ final class VendingMachineSaleTest extends TestCase
         self::assertTrue($machine->balance()->isZero());
     }
 
+    #[Group('BR-08')]
+    public function test_the_last_unit_is_sold_and_the_next_selection_is_refused_as_sold_out(): void
+    {
+        $machine = VendingMachineMother::installed(unitsBySelector: ['WATER' => 1, 'JUICE' => 10, 'SODA' => 10]);
+        VendingMachineMother::insertCoins($machine, 25, 25, 10, 5);
+
+        $this->buy($machine, 'WATER');
+
+        self::assertEquals([$this->productVended('WATER', 65)], $machine->pullDomainEvents());
+        self::assertSame(0, $machine->inventory()->findSlotFor(Selector::fromCode('WATER'))?->quantity());
+        VendingMachineMother::insertCoins($machine, 100);
+        $this->expectExceptionObject(CannotSellProduct::becauseProductIsSoldOut(Selector::fromCode('WATER')));
+
+        $this->buy($machine, 'WATER');
+    }
+
     #[Group('BR-11')]
     #[Group('AC-08')]
     public function test_an_inserted_coin_can_be_given_back_as_change(): void

@@ -12,5 +12,6 @@ final readonly class SlotStatus
         public int $priceMinorUnits,
         public int $quantity,
         public int $capacity,
+        public bool $soldOut,
     ) {}
 }

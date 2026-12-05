@@ -62,9 +62,4 @@ final readonly class Slot
     {
         return $this->capacity;
     }
-
-    public function isEmpty(): bool
-    {
-        return 0 === $this->quantity;
-    }
 }
