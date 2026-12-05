@@ -52,6 +52,15 @@ final class VendingProcessSmokeTest extends TestCase
         self::assertSame('', $errorOutput);
     }
 
+    public function test_without_a_storage_the_machine_is_stored_in_a_database(): void
+    {
+        [$exitCode, , $errorOutput] = $this->vending(['run', '1'], ['VENDING_STORAGE' => '']);
+
+        self::assertSame(0, $exitCode, $errorOutput);
+        self::assertFileExists($this->stateDirectory . '/vending.sqlite');
+        self::assertFileDoesNotExist($this->stateDirectory . '/default.json');
+    }
+
     public function test_an_unknown_storage_is_a_usage_error(): void
     {
         [$exitCode, $standardOutput, $errorOutput] = $this->vending(['run', '1'], ['VENDING_STORAGE' => 'mysql']);
@@ -89,11 +98,11 @@ final class VendingProcessSmokeTest extends TestCase
             [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
             $pipes,
             null,
-            $environment + array_filter([
+            $environment + [
                 'VENDING_STATE_DIR' => $this->stateDirectory,
                 'VENDING_STORAGE' => false === $storage ? '' : $storage,
                 'PATH' => (string) getenv('PATH'),
-            ]),
+            ],
         );
         self::assertIsResource($process);
         fclose($pipes[0]);

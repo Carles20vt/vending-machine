@@ -33,12 +33,15 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  * Drives the acceptance criteria of spec 0001 through the command-line adapter.
  *
  * Every step builds a fresh application on the same state directory, as a new
- * `bin/vending` process would, so each step crosses the JSON round trip.
- * Givens use the console where it can arrange the state, and the repository
- * where it cannot (coins in the cash box).
+ * `bin/vending` process would, so each step crosses the store's round trip.
+ * The scenarios run on the default storage, the database. Givens use the
+ * console where it can arrange the state, and the repository where it cannot
+ * (coins in the cash box).
  */
 final class VendingMachineContext implements Context
 {
+    private const string STORAGE = 'database';
+
     private string $stateDirectory = '';
     private string $machineId = 'default';
     private string $standardOutput = '';
@@ -195,9 +198,9 @@ final class VendingMachineContext implements Context
 
     private function run(string $sequence): void
     {
-        /** @var callable(string): Application $applicationFor */
+        /** @var callable(string, string, ?string): Application $applicationFor */
         $applicationFor = require dirname(__DIR__, 2) . '/config/application.php';
-        $application = $applicationFor($this->stateDirectory);
+        $application = $applicationFor($this->stateDirectory, self::STORAGE, null);
         $application->setAutoExit(false);
         $tester = new ApplicationTester($application);
 
@@ -218,10 +221,10 @@ final class VendingMachineContext implements Context
 
     private function container(): ContainerInterface
     {
-        /** @var callable(string): ContainerInterface $containerFor */
+        /** @var callable(string, string, ?string): ContainerInterface $containerFor */
         $containerFor = require dirname(__DIR__, 2) . '/config/container.php';
 
-        return $containerFor($this->stateDirectory);
+        return $containerFor($this->stateDirectory, self::STORAGE, null);
     }
 
     /**

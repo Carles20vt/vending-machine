@@ -145,7 +145,7 @@ final class VendingConsoleTest extends TestCase
         self::assertStringContainsString('Cash box: none', $tester->getDisplay());
     }
 
-    public function test_the_default_storage_is_a_database_in_the_state_directory(): void
+    public function test_the_database_storage_keeps_an_sqlite_file_in_the_state_directory(): void
     {
         $this->tester()->run(['command' => 'run', 'sequence' => '1']);
 
@@ -173,9 +173,9 @@ final class VendingConsoleTest extends TestCase
 
     private function tester(string $storage = 'database'): ApplicationTester
     {
-        /** @var callable(string, string): Application $applicationFor */
+        /** @var callable(string, string, ?string): Application $applicationFor */
         $applicationFor = require dirname(__DIR__, 4) . '/config/application.php';
-        $application = $applicationFor($this->stateDirectory, $storage);
+        $application = $applicationFor($this->stateDirectory, $storage, null);
         $application->setAutoExit(false);
 
         return new ApplicationTester($application);

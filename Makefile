@@ -61,15 +61,18 @@ qa: composer-check cs stan arch test ## Run every quality gate
 prod: ## Build the production image (vending-machine:prod)
 	docker build --target prod -t $(PROD_IMAGE) .
 
+# The storage of `demo` and `prod-check`: database (default) or json.
+export VENDING_STORAGE
+
 demo: prod ## Run the challenge examples and the status on the production image
 	@set -e; volume=vending-demo-$$$$; \
 	trap 'docker volume rm $$volume > /dev/null 2>&1 || true' EXIT; \
 	for sequence in $(DEMO_SEQUENCES); do \
 		echo "\$$ vending run \"$$sequence\""; \
-		docker run --rm -v $$volume:/app/var/state $(PROD_IMAGE) run "$$sequence"; \
+		docker run --rm -e VENDING_STORAGE -v $$volume:/app/var/state $(PROD_IMAGE) run "$$sequence"; \
 	done; \
 	echo "\$$ vending status"; \
-	docker run --rm -v $$volume:/app/var/state $(PROD_IMAGE) status
+	docker run --rm -e VENDING_STORAGE -v $$volume:/app/var/state $(PROD_IMAGE) status
 
 prod-check: prod ## Check the exact output of the challenge examples on the production image
 	scripts/check-prod-image.sh $(PROD_IMAGE)

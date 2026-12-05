@@ -29,8 +29,10 @@ use App\Infrastructure\Bus\Messenger\MessengerBusFactory;
 use App\Infrastructure\Bus\Messenger\MessengerCommandBus;
 use App\Infrastructure\Bus\Messenger\MessengerEventBus;
 use App\Infrastructure\Bus\Messenger\MessengerQueryBus;
+use App\Infrastructure\Persistence\Dbal\DbalVendingMachineRepository;
 use App\Infrastructure\Persistence\JsonFile\JsonFileVendingMachineRepository;
 use App\Presentation\Console\ActionParser;
+use App\Presentation\Console\CannotChooseStorage;
 use App\Presentation\Console\ConsoleDispenser;
 use App\Presentation\Console\ErrorPresenter;
 use App\Presentation\Console\MachineOnFirstUse;
@@ -47,9 +49,17 @@ use Symfony\Component\DependencyInjection\Reference;
  */
 return static function (ContainerBuilder $container): void {
     // Infrastructure adapters behind the Core ports.
+    $container->register(DbalVendingMachineRepository::class, DbalVendingMachineRepository::class)
+        ->setArguments(['%vending.database_url%']);
     $container->register(JsonFileVendingMachineRepository::class, JsonFileVendingMachineRepository::class)
         ->setArguments(['%vending.state_directory%']);
-    $container->setAlias(VendingMachineRepository::class, JsonFileVendingMachineRepository::class)->setPublic(true);
+    $storage = $container->getParameter('vending.storage');
+    $storage = is_string($storage) ? $storage : '';
+    $container->setAlias(VendingMachineRepository::class, match ($storage) {
+        'database' => DbalVendingMachineRepository::class,
+        'json' => JsonFileVendingMachineRepository::class,
+        default => throw CannotChooseStorage::becauseItIsUnknown($storage),
+    })->setPublic(true);
     $container->register(ChangeMaker::class, FewestCoinsChangeMaker::class);
     $container->register(ConsoleDispenser::class, ConsoleDispenser::class);
     $container->setAlias(Dispenser::class, ConsoleDispenser::class);

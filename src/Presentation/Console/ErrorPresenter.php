@@ -16,7 +16,7 @@ final class ErrorPresenter
     public const int USAGE_ERROR = 2;
 
     private const array STORAGE_FAILURES = ['STORED_STATE_IS_UNREADABLE', 'STORAGE_IS_UNAVAILABLE'];
-    private const array USAGE_ERRORS = ['MACHINE_HAS_NO_PRESET', 'SEQUENCE_IS_EMPTY'];
+    private const array USAGE_ERRORS = ['MACHINE_HAS_NO_PRESET', 'SEQUENCE_IS_EMPTY', 'STORAGE_IS_UNKNOWN'];
 
     public function lineFor(VendingMachineException $refusal): string
     {
