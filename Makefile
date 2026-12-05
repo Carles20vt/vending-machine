@@ -12,7 +12,7 @@ DEMO_SEQUENCES := "1, 0.25, 0.25, GET-SODA" "0.10, 0.10, RETURN-COIN" "1, GET-WA
 
 .DEFAULT_GOAL := help
 
-.PHONY: help build install composer-check test test-unit test-integration test-acceptance coverage stan cs cs-fix arch qa hooks reset prod demo prod-check
+.PHONY: help build install composer-check test test-unit test-integration test-specification test-acceptance coverage stan cs cs-fix arch qa hooks reset prod demo prod-check
 
 help: ## Show the available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -23,13 +23,16 @@ build: ## Build the Docker dev image
 install: ## Install the Composer dependencies
 	$(RUN) composer install --no-interaction
 
-test: test-unit test-integration test-acceptance ## Run every test suite
+test: test-unit test-integration test-specification test-acceptance ## Run every test suite
 
 test-unit: ## Run the unit tests
 	$(RUN) vendor/bin/phpunit --testsuite unit
 
 test-integration: ## Run the integration tests
 	$(RUN) vendor/bin/phpunit --testsuite integration
+
+test-specification: ## Check that every acceptance criterion of the spec has its scenario
+	$(RUN) vendor/bin/phpunit --testsuite specification
 
 test-acceptance: ## Run the acceptance scenarios (Behat)
 	$(RUN) vendor/bin/behat --no-interaction
