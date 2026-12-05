@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Core\Component\Vending\Domain\Money;
 
 use App\Core\Component\Vending\Domain\Exception\CannotCreateMoney;
 use App\Core\Component\Vending\Domain\Money\Money;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
@@ -66,5 +67,22 @@ final class MoneyTest extends TestCase
         self::assertSame('MONEY_AMOUNT_IS_NEGATIVE', $refusal->errorCode());
         self::assertSame(['minorUnits' => -5], $refusal->context());
         self::assertSame('Money cannot be negative, got -5 minor units.', $refusal->getMessage());
+    }
+
+    /**
+     * @return iterable<string, array{int, string}>
+     */
+    public static function descriptions(): iterable
+    {
+        yield 'cents only' => [5, '0.05'];
+        yield 'units and cents' => [150, '1.50'];
+        yield 'whole units keep their decimals' => [100, '1.00'];
+        yield 'zero' => [0, '0.00'];
+    }
+
+    #[DataProvider('descriptions')]
+    public function test_it_describes_itself_in_units_with_two_decimals(int $minorUnits, string $description): void
+    {
+        self::assertSame($description, Money::ofMinorUnits($minorUnits)->describe());
     }
 }

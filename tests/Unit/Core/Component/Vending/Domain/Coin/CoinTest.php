@@ -24,4 +24,9 @@ final class CoinTest extends TestCase
 
         Coin::ofMinorUnits(0);
     }
+
+    public function test_it_describes_itself_by_its_value(): void
+    {
+        self::assertSame('0.25', Coin::ofMinorUnits(25)->describe());
+    }
 }

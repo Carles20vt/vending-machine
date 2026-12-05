@@ -14,6 +14,7 @@ use App\Core\Component\Vending\Domain\Exception\CannotReplaceCoinTube;
 use App\Core\Component\Vending\Domain\Exception\CannotSellProduct;
 use App\Core\Component\Vending\Domain\Exception\CannotServiceMachine;
 use App\Core\Component\Vending\Domain\Exception\VendingMachineException;
+use App\Core\Component\Vending\Domain\Money\Money;
 use App\Core\Component\Vending\Domain\Product\Selector;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -83,4 +84,11 @@ final class ErrorCodeTest extends TestCase
         }
     }
 
+    public function test_messages_describe_amounts_in_units_while_the_context_keeps_minor_units(): void
+    {
+        $refusal = CannotInsertCoin::becauseMaximumBalanceWouldBeExceeded(Money::ofMinorUnits(450), Money::ofMinorUnits(500), Coin::ofMinorUnits(100));
+
+        self::assertSame('A coin of 1.00 would raise the balance of 4.50 above the maximum of 5.00.', $refusal->getMessage());
+        self::assertSame(['coin' => 100, 'balance' => 450, 'maximumBalance' => 500], $refusal->context());
+    }
 }

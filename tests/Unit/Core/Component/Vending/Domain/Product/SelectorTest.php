@@ -36,4 +36,9 @@ final class SelectorTest extends TestCase
         yield 'console syntax' => ['GET-WATER'];
         yield 'starts with a digit' => ['7UP'];
     }
+
+    public function test_it_describes_itself_by_its_code(): void
+    {
+        self::assertSame('WATER', Selector::fromCode('WATER')->describe());
+    }
 }

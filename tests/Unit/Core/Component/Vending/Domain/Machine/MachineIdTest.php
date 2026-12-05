@@ -35,4 +35,9 @@ final class MachineIdTest extends TestCase
         yield 'upper case' => ['Lobby'];
         yield 'too long' => [str_repeat('a', 65)];
     }
+
+    public function test_it_describes_itself_by_its_value(): void
+    {
+        self::assertSame('machine-1', MachineId::fromString('machine-1')->describe());
+    }
 }
