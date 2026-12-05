@@ -5,6 +5,8 @@
     "license": "MIT",
     "require": {
         "php": "~8.4.1",
+        "symfony/console": "^8.0",
+        "symfony/dependency-injection": "^8.0",
         "symfony/messenger": "^8.0"
     },
     "autoload": {
