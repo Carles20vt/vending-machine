@@ -36,6 +36,14 @@ final readonly class CoinSet
         return new self($denominationsByMinorUnits);
     }
 
+    /**
+     * @return list<Denomination> from the most valuable to the least
+     */
+    public function denominations(): array
+    {
+        return array_values($this->denominationsByMinorUnits);
+    }
+
     public function accepts(Coin $coin): bool
     {
         return isset($this->denominationsByMinorUnits[$coin->minorUnits()]);

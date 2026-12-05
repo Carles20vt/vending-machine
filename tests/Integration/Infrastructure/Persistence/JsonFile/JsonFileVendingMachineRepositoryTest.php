@@ -27,7 +27,8 @@ final class JsonFileVendingMachineRepositoryTest extends VendingMachineRepositor
 
     protected function tearDown(): void
     {
-        foreach (glob($this->stateDirectory . '/*') ?: [] as $file) {
+        $files = glob($this->stateDirectory . '/*');
+        foreach (false === $files ? [] : $files as $file) {
             unlink($file);
         }
         if (is_dir($this->stateDirectory)) {
