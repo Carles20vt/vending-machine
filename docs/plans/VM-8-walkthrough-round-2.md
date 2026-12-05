@@ -7,8 +7,8 @@ key: VM-8
 
 ## Status & Timestamps
 
-- **Created:** 2026-12-05 17:57 · **Executed:** — · **Verified:** —
-- **Branch:** feature/VM-8-walkthrough-round-2 · **State:** planned · **Verification evidence:** —
+- **Created:** 2026-12-05 17:57 · **Executed:** 2026-12-05 18:06 · **Verified:** —
+- **Branch:** feature/VM-8-walkthrough-round-2 · **State:** executed · **Verification evidence:** `make qa` (Docker) and `make prod-check` on both stores green locally; DOD-01 to DOD-03; review PRR-01 to PRR-05 resolved
 
 ## Revision History
 

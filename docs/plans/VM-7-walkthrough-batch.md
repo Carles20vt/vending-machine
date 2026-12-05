@@ -7,8 +7,8 @@ key: VM-7
 
 ## Status & Timestamps
 
-- **Created:** 2026-12-05 14:17 · **Executed:** — · **Verified:** —
-- **Branch:** feature/VM-7-walkthrough-batch · **State:** planned · **Verification evidence:** —
+- **Created:** 2026-12-05 14:17 · **Executed:** 2026-12-05 15:01 · **Verified:** 2026-12-05 17:03
+- **Branch:** feature/VM-7-walkthrough-batch · **State:** verified · **Verification evidence:** CI green on pull request #8 (`make qa`, `make prod-check`); review PRR-01 to PRR-07 resolved; merged with `--no-ff` (`c14c3e5`)
 
 ## Revision History
 
