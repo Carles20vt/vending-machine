@@ -8,11 +8,23 @@ key: VM-5
 ## Status & Timestamps
 
 - **Created:** 2026-12-05 12:15 · **Executed:** — · **Verified:** —
-- **Branch:** feature/VM-5-control-flow · **State:** draft · **Verification evidence:** —
+- **Branch:** feature/VM-5-control-flow · **State:** planned · **Verification evidence:** —
 
 ## Revision History
 
-_No revisions yet._
+### Revision 1 — 2026-12-05 12:18
+
+- **Requested:** answers to Q1–Q7 and the architecture review (APPROVE WITH CHANGES, 0 🛑 · 6 ⚠️ · 2 💡). All findings AR-01 to AR-08 accepted by the developer.
+- **Result:**
+  - Q7 changed: the exhaustive-search test already exists (VM-1); it is extended to compare the exact coins, tie-break included (AR-01).
+  - The change maker is split into two methods with a named tie-break predicate, reading only the previous table (AR-02).
+  - `ErrorPresenter::exitCodeFor()` returns `?int`; the commands `?? throw`, write the error line only after the decision, and the token loop keeps `isStorageFailure()` (AR-03).
+  - The parser computes the amount once before the `match`; which error wins in a malformed `SERVICE` is pinned before the refactor (AR-04).
+  - The rule defines what counts as a level of nesting; the candidate list is corrected; DOD-01 is evidenced by a one-off AST scan (AR-05).
+  - `match (true)` arms must be booleans; the claim about PHPStan is corrected (AR-06).
+  - Each refactor item names its hand-made mutations and the test that kills each (AR-07).
+  - Optional items marked; no extraction of single expressions just to reduce depth; `array_values` where a list is promised (AR-08).
+  - Plan approved.
 
 ## Table of Contents
 
@@ -36,9 +48,12 @@ The behaviour stays exactly as spec 0001 describes it; every refactor is covered
   - `RunCommand::execute` and `StatusCommand::execute`: the same decision "which exit code for this failure" written twice; `RunCommand`'s loop holds a `try` and three `if`s.
   - `VendingMachine::service`: two loops with guards, building the new inventory and coin tubes inline.
   - `FewestCoinsChangeMaker::makeChangeFor`: three nested loops with `if`s inside (the dynamic programme).
-  - `CoinCollection::without` (`if/else` inside a loop), `CoinTubes::deposit` (`if … continue` inside a loop), `CoinSet::dispensableCoins` (a filtering loop), `AmountNotation::of` (two returns for two cases).
+  - `MessengerBusFactory::messageBus` (a loop inside a loop).
+  - `CoinCollection::without` (`if/else` inside a loop), `CoinSet::dispensableCoins` (a filtering loop).
+  - Already compliant, refactored only if clearer (optional): `AmountNotation::of`, `VendingMachine::service`, `CoinTubes::deposit` (AR-05, AR-08).
 - `JsonFileVendingMachineRepository::assertMachineCanBeSaved` is three guards that throw; it stays.
-- PHP 8.4: `match` compares strictly and throws `UnhandledMatchError` on an unhandled value; PHPStan (level max) checks match arms and reports always-true or always-false conditions.
+- PHP 8.4: `match` compares strictly (`===`) and throws `UnhandledMatchError` on an unhandled value. In `match (true)` an arm that returns `1` (as `preg_match` does) never matches; PHPStan does not report it (AR-06).
+- The change maker already has an exhaustive-search test (VM-1, 300 seeded cases) comparing the number of coins; the tie-break among equally short combinations is pinned by one example only (AR-01).
 
 **Questions for the developer (one batch), each with a recommended answer:**
 
@@ -54,7 +69,18 @@ The behaviour stays exactly as spec 0001 describes it; every refactor is covered
 
 ## Implementation Nuances
 
-_Filled in after the developer answers Q1–Q7 and the architecture review is triaged._
+- **Q1 → accepted, made precise (AR-05, AR-06, AR-08).** The *Control flow* rule:
+  1. Guard clauses first (`if (…) { throw …; }`, `?? throw`); they never become `match`.
+  2. Choosing a value among cases is a `match`: `match ($value)` for discrete values; `match (true)` for classifications, whose arms are **boolean** expressions evaluated in order, each a named condition (a predicate method or a named variable). No arm exists only for its side effect; `default` only when it is a real case, often `throw`.
+  3. One level of nesting per method. A level is a loop, an `if`/`else`, a `switch`, a `match` arm with a block-like closure, or a `try`. A guard (`if` whose body only throws, returns, `continue`s or `break`s) inside a loop does not add a level; a `catch` that only translates or rethrows does not either. Anything deeper becomes a private method named after what it computes.
+  4. No `else` after `return` or `throw`; no `elseif` chains.
+  5. Compound conditions get a name. Single expressions are not extracted just to lower the nesting.
+- **Q2 → accepted.** Reviewed in pull requests; one line in `CLAUDE.md`. DOD-01 is evidenced once by an AST scan run outside the suite (AR-05).
+- **Q3 → accepted, fixed (AR-04).** `$coinMinorUnits = AmountNotation::minorUnitsOf($action)` once, then `match (true)` with `null !== $coinMinorUnits`, `self::isCoinReturn()`, `self::isProductSelection()`, `self::isService()` and `default => throw`. `serviceFor` keeps checking each pair in order (format, then repetition), so the first faulty pair still decides the error; a characterisation test pins it first.
+- **Q4 → changed (AR-03).** `ErrorPresenter::exitCodeFor(VendingMachineException): ?int` — 2 for usage errors, 1 for storage failures, `null` for anything else. Before the loop the commands do `$exitCode = exitCodeFor($failure) ?? throw $failure`, then write the line. Inside the loop refusals are reported and the sequence goes on; only `isStorageFailure()` stops it. A characterisation test first pins that a rethrown failure writes nothing to stderr.
+- **Q5 → changed (AR-02).** `makeChangeFor` loops over coins and calls `fewestCoinsTableWith(coin, previous table)`; that method loops over partial amounts and calls `fewestCoinsToPay(partialAmount, coin, previous table)`, which loops over counts with the named predicate `isShorterOrEquallyShortWithLargerCoins()`. Each method reads only the previous table. Identical results, verified by the extended oracle.
+- **Q6 → accepted, concrete (AR-07).** Refactor commits with `make qa` green; assertions unchanged. Each REF item lists its mutations and the killing test in its commit message.
+- **Q7 → changed (AR-01).** The existing exhaustive-search test compares the exact coins: the brute force picks, among the shortest combinations, the one ADR 0004 prefers (larger coins first). Seeded, amounts up to 2.00, bounded stock, under two seconds.
 
 ## Plan of Action
 
@@ -80,31 +106,32 @@ _Filled in after the developer answers Q1–Q7 and the architecture review is tr
 ## Implementation Checklist
 
 ### Preparation (PRE)
-- [ ] PRE-01 Answers to Q1–Q7 recorded in Implementation Nuances
-- [ ] PRE-02 Architecture review done and its findings triaged
-- [ ] PRE-03 Plan approved
+- [x] PRE-01 Answers to Q1–Q7 recorded in Implementation Nuances (2026-12-05 12:18)
+- [x] PRE-02 Architecture review done and its findings triaged (2026-12-05 12:18)
+- [x] PRE-03 Plan approved (Revision 1) (2026-12-05 12:18)
 
 ### Convention (CNV)
 - [ ] CNV-01 *Control flow* rule in `conventions.md` and `CLAUDE.md` (Q1, Q2)
 
 ### Tests (TST)
-- [ ] TST-01 Change maker matches an exhaustive search (Q7)
+- [ ] TST-01 Exhaustive-search test compares the exact coins, tie-break included (Q7, AR-01)
+- [ ] TST-02 Characterisation: the first faulty `SERVICE` pair decides the error (AR-04)
+- [ ] TST-03 Characterisation: a rethrown failure writes nothing to standard error (AR-03)
 
 ### Refactor (REF)
 - [ ] REF-01 `ActionParser` (Q3)
 - [ ] REF-02 `ErrorPresenter::exitCodeFor`, `RunCommand`, `StatusCommand` (Q4)
-- [ ] REF-03 `AmountNotation::of`
-- [ ] REF-04 `VendingMachine::service`
-- [ ] REF-05 `FewestCoinsChangeMaker` (Q5)
-- [ ] REF-06 `CoinCollection`, `CoinTubes`, `CoinSet`
+- [ ] REF-03 `FewestCoinsChangeMaker` (Q5, AR-02)
+- [ ] REF-04 `MessengerBusFactory::messageBus`, `CoinCollection::without`, `CoinSet::dispensableCoins` (AR-05, AR-08)
+- [ ] REF-05 Optional, only if clearer: `AmountNotation::of`, `VendingMachine::service`, `CoinTubes::deposit` (AR-08)
 
 ### Documentation (DOC)
-- [ ] DOC-01 README and `process.md` updated; VM-4 plan VER-02 marked
+- [ ] DOC-01 README (six iterations; the exhaustive-search test mentioned again) and `process.md` updated; VM-4 plan VER-02 marked
 
 ### Verification & Closure (VER)
 - [ ] VER-01 `make qa` and `make prod-check` green in CI on the pull request
 - [ ] VER-02 Pull request review resolved and merged with `--no-ff`
 
 ### Definition of Done (DOD)
-- [ ] DOD-01 No method in `src/` nests control structures more than one level, except where the plan records why
+- [ ] DOD-01 An AST scan finds no method in `src/` nesting more than one level as Q1 defines it, except where this plan records why
 - [ ] DOD-02 No test changed its assertions; the whole suite stayed green at every commit
