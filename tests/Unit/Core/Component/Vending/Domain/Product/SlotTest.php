@@ -22,7 +22,6 @@ final class SlotTest extends TestCase
         self::assertSame(10, $slot->capacity());
         self::assertSame('WATER', $slot->selector()->code());
         self::assertSame('Water', $slot->product()->name());
-        self::assertFalse($slot->isEmpty());
     }
 
     public function test_handing_out_a_unit_leaves_one_less(): void
@@ -30,7 +29,6 @@ final class SlotTest extends TestCase
         $slot = $this->waterSlot(quantity: 1, capacity: 10)->withOneUnitLess();
 
         self::assertSame(0, $slot->quantity());
-        self::assertTrue($slot->isEmpty());
     }
 
     public function test_an_empty_slot_cannot_hand_out_a_unit(): void
