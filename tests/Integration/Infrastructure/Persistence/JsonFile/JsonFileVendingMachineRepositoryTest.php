@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Infrastructure\Persistence\JsonFile;
 
 use App\Core\Component\Vending\Domain\Coin\Coin;
+use App\Core\Component\Vending\Domain\Exception\CannotFindMachine;
 use App\Core\Component\Vending\Domain\Exception\CannotLoadMachine;
 use App\Core\Component\Vending\Domain\Exception\CannotSaveMachine;
 use App\Core\Component\Vending\Domain\Machine\MachineId;
@@ -176,7 +177,7 @@ final class JsonFileVendingMachineRepositoryTest extends VendingMachineRepositor
         }
     }
 
-    public function test_a_state_that_cannot_be_encoded_is_reported_and_leaves_no_temporary_file(): void
+    public function test_a_state_that_cannot_be_encoded_is_reported_and_stores_nothing(): void
     {
         $machine = VendingMachine::install(
             MachineId::fromString('machine-1'),
@@ -192,8 +193,9 @@ final class JsonFileVendingMachineRepositoryTest extends VendingMachineRepositor
         } catch (CannotSaveMachine $failure) {
             self::assertSame('STORAGE_IS_UNAVAILABLE', $failure->errorCode());
             self::assertStringContainsString('the state cannot be encoded', (string) $failure->context()['reason']);
-            self::assertSame([], glob($this->stateDirectory . '/*.tmp'));
         }
+        $this->expectExceptionObject(CannotFindMachine::becauseItDoesNotExist(MachineId::fromString('machine-1')));
+        $this->emptyRepository()->get(MachineId::fromString('machine-1'));
     }
 
     public function test_a_state_that_cannot_be_put_in_place_reports_its_cause_and_leaves_no_temporary_file(): void
