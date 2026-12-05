@@ -1,0 +1,135 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Integration\Presentation\Console;
+
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Console\Application;
+use Symfony\Component\Console\Tester\ApplicationTester;
+
+/**
+ * The output contract and exit codes of `bin/vending`, through the real wiring
+ * of config/application.php on a temporary state directory.
+ */
+#[Group('BR-23')]
+final class VendingConsoleTest extends TestCase
+{
+    private string $stateDirectory;
+
+    protected function setUp(): void
+    {
+        $this->stateDirectory = sys_get_temp_dir() . '/vending-console-' . bin2hex(random_bytes(6));
+    }
+
+    protected function tearDown(): void
+    {
+        $files = glob($this->stateDirectory . '/*');
+        foreach (false === $files ? [] : $files as $file) {
+            unlink($file);
+        }
+        if (is_dir($this->stateDirectory)) {
+            rmdir($this->stateDirectory);
+        }
+    }
+
+    public function test_a_sequence_with_refusals_still_exits_with_success(): void
+    {
+        $tester = $this->tester();
+
+        $exitCode = $tester->run(['command' => 'run', 'sequence' => '1, FOO, GET-WATER'], ['capture_stderr_separately' => true]);
+
+        self::assertSame(0, $exitCode);
+        self::assertSame("-> WATER, 0.25, 0.10\n", $tester->getDisplay());
+        self::assertSame("! The input \"FOO\" is not recognised. [TOKEN_IS_NOT_RECOGNISED]\n", $tester->getErrorOutput());
+    }
+
+    public function test_it_reads_the_sequence_from_standard_input_when_no_argument_is_given(): void
+    {
+        $tester = $this->tester();
+        $tester->setInputs(['1, 0.25, 0.25, GET-SODA']);
+
+        $exitCode = $tester->run(['command' => 'run'], ['capture_stderr_separately' => true]);
+
+        self::assertSame(0, $exitCode);
+        self::assertSame("-> SODA\n", $tester->getDisplay());
+    }
+
+    public function test_an_empty_sequence_is_a_usage_error(): void
+    {
+        $tester = $this->tester();
+
+        $exitCode = $tester->run(['command' => 'run', 'sequence' => ' , '], ['capture_stderr_separately' => true]);
+
+        self::assertSame(2, $exitCode);
+        self::assertStringContainsString('[SEQUENCE_IS_EMPTY]', $tester->getErrorOutput());
+    }
+
+    public function test_a_machine_without_a_preset_is_a_usage_error_for_both_commands(): void
+    {
+        $run = $this->tester();
+        $status = $this->tester();
+
+        self::assertSame(2, $run->run(['command' => 'run', 'sequence' => '1', '--machine' => 'unknown'], ['capture_stderr_separately' => true]));
+        self::assertSame(2, $status->run(['command' => 'status', '--machine' => 'unknown'], ['capture_stderr_separately' => true]));
+        self::assertStringContainsString('[MACHINE_HAS_NO_PRESET]', $run->getErrorOutput());
+        self::assertStringContainsString('[MACHINE_HAS_NO_PRESET]', $status->getErrorOutput());
+        self::assertDirectoryDoesNotExist($this->stateDirectory);
+    }
+
+    public function test_an_unreadable_stored_state_is_a_storage_failure_for_both_commands(): void
+    {
+        mkdir($this->stateDirectory);
+        file_put_contents($this->stateDirectory . '/default.json', '{not json');
+        $run = $this->tester();
+        $status = $this->tester();
+
+        self::assertSame(1, $run->run(['command' => 'run', 'sequence' => '1'], ['capture_stderr_separately' => true]));
+        self::assertSame(1, $status->run(['command' => 'status'], ['capture_stderr_separately' => true]));
+        self::assertStringContainsString('[STORED_STATE_IS_UNREADABLE]', $run->getErrorOutput());
+        self::assertStringContainsString('[STORED_STATE_IS_UNREADABLE]', $status->getErrorOutput());
+        self::assertSame('', $run->getDisplay());
+    }
+
+    public function test_a_storage_failure_stops_the_sequence_and_gives_the_coin_back(): void
+    {
+        $this->tester()->run(['command' => 'run', 'sequence' => '0.05']);
+        chmod($this->stateDirectory, 0o555);
+        $tester = $this->tester();
+
+        try {
+            $exitCode = $tester->run(['command' => 'run', 'sequence' => '1, 0.25'], ['capture_stderr_separately' => true]);
+        } finally {
+            chmod($this->stateDirectory, 0o775);
+        }
+
+        self::assertSame(1, $exitCode);
+        self::assertSame("-> 1\n", $tester->getDisplay());
+        self::assertSame(1, substr_count($tester->getErrorOutput(), '[STORAGE_IS_UNAVAILABLE]'));
+    }
+
+    public function test_the_status_shows_the_machine_in_console_notation(): void
+    {
+        $this->tester()->run(['command' => 'run', 'sequence' => '1, 0.25']);
+        $tester = $this->tester();
+
+        $exitCode = $tester->run(['command' => 'status'], ['capture_stderr_separately' => true]);
+
+        self::assertSame(0, $exitCode);
+        self::assertStringContainsString('Balance 1.25 of 5', $tester->getDisplay());
+        self::assertStringContainsString('Inserted coins: 1, 0.25', $tester->getDisplay());
+        self::assertMatchesRegularExpression('/WATER\s+Water\s+0\.65\s+10\/10/', $tester->getDisplay());
+        self::assertStringContainsString('Cash box: none', $tester->getDisplay());
+    }
+
+    private function tester(): ApplicationTester
+    {
+        /** @var callable(string): Application $applicationFor */
+        $applicationFor = require dirname(__DIR__, 4) . '/config/application.php';
+        $application = $applicationFor($this->stateDirectory);
+        $application->setAutoExit(false);
+
+        return new ApplicationTester($application);
+    }
+}

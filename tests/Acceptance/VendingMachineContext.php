@@ -105,7 +105,7 @@ final class VendingMachineContext implements Context
         $this->run($sequence);
     }
 
-    #[Then('the machine responds :response')]
+    #[Then('/^the machine responds "([^"]*)"$/')]
     public function theMachineResponds(string $response): void
     {
         Assert::assertContains('-> ' . $response, self::linesOf($this->standardOutput));
