@@ -105,21 +105,21 @@ Open questions, each with the recommended answer:
 - [ ] DOC-02 `architecture.md` "Where things are" as the folders are, B5 in the extension points (Q9, AR-04, AR-07)
 
 ### Specification (SPEC)
-- [ ] SPEC-01 Composition tests with named test specifications (red); `Specification<T>`, `AllOf`, `AnyOf`, `NotSatisfied` (green) (Q1, Q5, AR-01, AR-06)
-- [ ] SPEC-02 `SlotIsSoldOutTest`, with `SlotTest`'s `isEmpty` cases moved (red); `SlotIsSoldOut` (green) (Q2)
-- [ ] SPEC-03 Refactor: `selectProduct` uses `SlotIsSoldOut`; `Slot::isEmpty()` removed; AC-04 green before and after (Q3, AR-06)
-- [ ] SPEC-04 `Inventory::slotsSatisfying` tests (red), the method (green) (Q4)
-- [ ] SPEC-05 `GetMachineStatusTest` and anchored console tests (red); `soldOut`, `selectorsInStock`, `SOLD OUT`, `In stock:` (green) (Q4, AR-02, AR-06)
+- [x] SPEC-01 Composition tests with named test specifications (red); `Specification<T>`, `AllOf`, `AnyOf`, `NotSatisfied` (green) (Q1, Q5, AR-01, AR-06)
+- [x] SPEC-02 `SlotIsSoldOutTest`, with `SlotTest`'s `isEmpty` cases moved (red); `SlotIsSoldOut` (green) (Q2)
+- [x] SPEC-03 Refactor: `selectProduct` uses `SlotIsSoldOut`; `Slot::isEmpty()` removed; AC-04 green before and after (Q3, AR-06)
+- [x] SPEC-04 `Inventory::slotsSatisfying` tests (red), the method (green) (Q4)
+- [x] SPEC-05 `GetMachineStatusTest` and anchored console tests (red); `soldOut`, `selectorsInStock`, `SOLD OUT`, `In stock:` (green) (Q4, AR-02, AR-06)
 
 ### Documentation (DOC, continued)
-- [ ] DOC-03 ADR 0011 and index; the map's specification row and diagram box (Q7, AR-07)
-- [ ] DOC-04 README "Try every option" generated from real runs, with B4 and B5; `process.md` VM-8 row; iteration count (Q8, AR-05)
+- [x] DOC-03 ADR 0011 and index; the map's specification row and diagram box (Q7, AR-07)
+- [x] DOC-04 README "Try every option" generated from real runs, with B4 and B5; `process.md` VM-8 row; iteration count (Q8, AR-05)
 
 ### Verification & Closure (VER)
 - [ ] VER-01 `make qa` and `make prod-check` green in CI on the pull request
 - [ ] VER-02 Pull request review resolved and merged with `--no-ff`
 
 ### Definition of Done (DOD)
-- [ ] DOD-01 Every command in "Try every option" run on a fresh state directory gives the output the README shows
-- [ ] DOD-02 Mutation evidence in the commits: `AllOf` → any, `AnyOf` → all, `NotSatisfied` → identity, `SlotIsSoldOut` → `<= 1`, the `selectProduct` guard removed, `slotsSatisfying` ignoring the specification, `SOLD OUT` printed unconditionally: each fails a test (AR-06)
-- [ ] DOD-03 `tools/control-flow-scan.php` 0 breaches; Deptrac 0 violations and 0 uncovered; the SharedKernel stays vendor-free
+- [x] DOD-01 Every command in "Try every option" run on a fresh state directory gives the output the README shows
+- [x] DOD-02 Mutation evidence in the commits: `AllOf` → any, `AnyOf` → all, `NotSatisfied` → identity, `SlotIsSoldOut` → `<= 1`, the `selectProduct` guard removed, `slotsSatisfying` ignoring the specification, `SOLD OUT` printed unconditionally: each fails a test (AR-06)
+- [x] DOD-03 `tools/control-flow-scan.php` 0 breaches; Deptrac 0 violations and 0 uncovered; the SharedKernel stays vendor-free
