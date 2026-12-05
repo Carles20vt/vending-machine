@@ -45,18 +45,30 @@ final class MessengerBusFactory
      */
     private static function messageBus(array $handlersByMessage, bool $allowsMessagesWithoutHandler): MessageBus
     {
-        $descriptorsByMessage = [];
-        foreach ($handlersByMessage as $messageClass => $handlers) {
-            foreach ($handlers as $position => $handler) {
-                // Messenger skips a handler whose name already handled the message.
-                // Every anonymous closure is named "Closure", and two instances of
-                // one subscriber class share a name too; the alias keeps them apart.
-                $descriptorsByMessage[$messageClass][] = new HandlerDescriptor($handler, ['alias' => (string) $position]);
-            }
+        return new MessageBus([
+            new HandleMessageMiddleware(
+                new HandlersLocator(array_map(self::descriptorsOf(...), $handlersByMessage)),
+                $allowsMessagesWithoutHandler,
+            ),
+        ]);
+    }
+
+    /**
+     * Messenger skips a handler whose name already handled the message. Every
+     * anonymous closure is named "Closure", and two instances of one
+     * subscriber class share a name too; the alias keeps them apart.
+     *
+     * @param list<callable> $handlers
+     *
+     * @return list<HandlerDescriptor>
+     */
+    private static function descriptorsOf(array $handlers): array
+    {
+        $descriptors = [];
+        foreach ($handlers as $position => $handler) {
+            $descriptors[] = new HandlerDescriptor($handler, ['alias' => (string) $position]);
         }
 
-        return new MessageBus([
-            new HandleMessageMiddleware(new HandlersLocator($descriptorsByMessage), $allowsMessagesWithoutHandler),
-        ]);
+        return $descriptors;
     }
 }

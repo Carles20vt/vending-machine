@@ -131,7 +131,8 @@ final class VendingMachine extends AggregateRoot
         $coinsAvailableAsChange = $this->coinsAvailableAsChange();
         $change = $changeMaker->makeChangeFor($changeDue, $coinsAvailableAsChange)
             ?? throw CannotSellProduct::becauseExactChangeIsUnavailable($changeDue);
-        if (!$change->total()->equals($changeDue) || !$coinsAvailableAsChange->contains($change)) {
+        $isTheProposedChangeValid = $change->total()->equals($changeDue) && $coinsAvailableAsChange->contains($change);
+        if (!$isTheProposedChangeValid) {
             throw CannotSellProduct::becauseProposedChangeIsInvalid($changeDue, $change);
         }
 
@@ -147,6 +148,21 @@ final class VendingMachine extends AggregateRoot
      */
     public function service(ServiceInstructions $instructions): void
     {
+        $inventory = $this->inventoryAfter($instructions);
+        $coinTubes = $this->coinTubesAfter($instructions);
+        $collectedCash = $this->cashBox->coins();
+
+        $this->inventory = $inventory;
+        $this->coinTubes = $coinTubes;
+        $this->cashBox = $this->cashBox->emptied();
+        $this->record(new MachineServiced($this->id, $collectedCash));
+    }
+
+    /**
+     * @throws CannotServiceMachine
+     */
+    private function inventoryAfter(ServiceInstructions $instructions): Inventory
+    {
         $inventory = $this->inventory;
         foreach ($instructions->unitsBySelector() as $selector => $units) {
             $slot = $inventory->findSlotFor($selector)
@@ -156,6 +172,15 @@ final class VendingMachine extends AggregateRoot
             }
             $inventory = $inventory->with($slot->withQuantity($units));
         }
+
+        return $inventory;
+    }
+
+    /**
+     * @throws CannotServiceMachine
+     */
+    private function coinTubesAfter(ServiceInstructions $instructions): CoinTubes
+    {
         $coinTubes = $this->coinTubes;
         foreach ($instructions->coinCountsByCoin() as $coin => $count) {
             $tube = $coinTubes->findTubeFor($coin)
@@ -165,12 +190,8 @@ final class VendingMachine extends AggregateRoot
             }
             $coinTubes = $coinTubes->with($tube->withCount($count));
         }
-        $collectedCash = $this->cashBox->coins();
 
-        $this->inventory = $inventory;
-        $this->coinTubes = $coinTubes;
-        $this->cashBox = $this->cashBox->emptied();
-        $this->record(new MachineServiced($this->id, $collectedCash));
+        return $coinTubes;
     }
 
     public function id(): MachineId

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 $finder = new PhpCsFixer\Finder()
-    ->in([__DIR__ . '/src', __DIR__ . '/tests', __DIR__ . '/config'])
+    ->in([__DIR__ . '/src', __DIR__ . '/tests', __DIR__ . '/config', __DIR__ . '/tools'])
     ->append([__FILE__, __DIR__ . '/behat.dist.php', __DIR__ . '/bin/vending']);
 
 return new PhpCsFixer\Config()

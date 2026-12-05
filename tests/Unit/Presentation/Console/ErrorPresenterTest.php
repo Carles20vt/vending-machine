@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Presentation\Console;
 
+use App\Core\Component\Vending\Domain\Exception\CannotInstallMachine;
 use App\Core\Component\Vending\Domain\Exception\CannotLoadMachine;
 use App\Core\Component\Vending\Domain\Exception\CannotSaveMachine;
 use App\Core\Component\Vending\Domain\Exception\CannotSellProduct;
+use App\Core\Component\Vending\Domain\Exception\VendingMachineException;
 use App\Core\Component\Vending\Domain\Machine\MachineId;
 use App\Core\Component\Vending\Domain\Product\Selector;
+use App\Presentation\Console\CannotRunSequence;
+use App\Presentation\Console\CannotUseMachine;
 use App\Presentation\Console\ErrorPresenter;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class ErrorPresenterTest extends TestCase
@@ -31,5 +36,25 @@ final class ErrorPresenterTest extends TestCase
         self::assertTrue($presenter->isStorageFailure(CannotSaveMachine::becauseStorageIsUnavailable($machineId, 'read-only')));
         self::assertFalse($presenter->isStorageFailure(CannotSaveMachine::becauseItWasModifiedConcurrently($machineId, 1, 2)));
         self::assertFalse($presenter->isStorageFailure(CannotSellProduct::becauseProductIsSoldOut(Selector::fromCode('JUICE'))));
+    }
+
+    /**
+     * @return iterable<string, array{VendingMachineException, int|null}>
+     */
+    public static function failuresBeforeTheSequence(): iterable
+    {
+        $machineId = MachineId::fromString('default');
+
+        yield 'an empty sequence' => [CannotRunSequence::becauseSequenceIsEmpty(), 2];
+        yield 'a machine without a preset' => [CannotUseMachine::becauseItHasNoPreset('unknown'), 2];
+        yield 'an unreadable state' => [CannotLoadMachine::becauseStoredStateIsUnreadable($machineId, 'corrupt'), 1];
+        yield 'an unavailable storage' => [CannotSaveMachine::becauseStorageIsUnavailable($machineId, 'read-only'), 1];
+        yield 'an invalid preset, which the command rethrows' => [CannotInstallMachine::becauseMaximumBalanceIsNotPositive(), null];
+    }
+
+    #[DataProvider('failuresBeforeTheSequence')]
+    public function test_a_failure_before_the_sequence_has_its_exit_code(VendingMachineException $failure, ?int $exitCode): void
+    {
+        self::assertSame($exitCode, new ErrorPresenter()->exitCodeFor($failure));
     }
 }

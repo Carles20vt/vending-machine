@@ -48,6 +48,25 @@ final class CannotSellProduct extends VendingMachineException
 - Coding style is PER-CS 3.0, enforced by PHP-CS-Fixer (`make cs`, `make cs-fix`).
 - PHPStan runs at level `max` with strict rules (`make stan`). Do not add baseline entries or `@phpstan-ignore` without a justified comment.
 
+## Control flow
+
+Code should read like the rule it implements.
+
+1. **Guard clauses first.** A guard is an `if` whose body only throws, returns, `continue`s or `break`s, or a `?? throw` for a missing value: a refusal, or an early way out. Guards stay flat at the top of the method or of the loop body; they never become `match`.
+2. **Choosing a value among cases is a `match`.** `match ($value)` for discrete values; `match (true)` for classifications. In `match (true)` every arm is a **boolean** expression with a name (a predicate method or a named variable), and arms are evaluated in order. `match` compares with `===`, so an arm returning `1` (as `preg_match` does) never matches: write `1 === preg_match(…)`. No arm exists only for its side effect. `default` is written only when it is a real case, often `throw`.
+
+   ```php
+   return match (true) {
+       $isCoin                           => new InsertCoin($machineId, $coinMinorUnits),
+       self::isCoinReturn($action)       => new ReturnCoins($machineId),
+       self::isProductSelection($action) => new SelectProduct($machineId, self::selectorOf($action)),
+       default => throw CannotParseAction::becauseTokenIsNotRecognised($token),
+   };
+   ```
+3. **One level of nesting per method.** A level is a loop, an `if`/`else`, a `switch` or a `try`. A guard never adds a level, wherever it is. A `try` whose every `catch` only translates or rethrows (a single `throw`) does not add a level either. A closure or arrow function is measured on its own, like a method. Anything deeper becomes a private method named after what it computes (`inventoryAfter($instructions)`). [`tools/control-flow-scan.php`](../tools/control-flow-scan.php) checks this rule, rule 4 and rule 5; it runs on demand, not in `make qa`.
+4. **No `else` after `return` or `throw`, and no `elseif` chains.**
+5. **Conditions have names.** A compound condition (`&&`, `||`), guards included, becomes a private predicate or a named variable, so the branch reads as a sentence. A single expression is not extracted only to lower the nesting.
+
 ## Architecture
 
 - The layers and their allowed dependencies are described in [ADR 0001](adr/0001-explicit-architecture.md) and enforced by Deptrac (`make arch`).

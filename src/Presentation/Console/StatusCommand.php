@@ -41,17 +41,11 @@ final class StatusCommand extends Command
         try {
             $this->machineOnFirstUse->ensureInstalled($machineId);
             $status = $this->queryBus->ask(new GetMachineStatus($machineId));
-        } catch (CannotUseMachine $usageError) {
-            $errorOutput->writeln($this->errorPresenter->lineFor($usageError));
-
-            return RunCommand::USAGE_ERROR;
         } catch (VendingMachineException $failure) {
-            if (!$this->errorPresenter->isStorageFailure($failure)) {
-                throw $failure;
-            }
+            $exitCode = $this->errorPresenter->exitCodeFor($failure) ?? throw $failure;
             $errorOutput->writeln($this->errorPresenter->lineFor($failure));
 
-            return RunCommand::STORAGE_FAILURE;
+            return $exitCode;
         }
 
         $output->writeln(sprintf('Machine %s', $machineId));

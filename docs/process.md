@@ -29,6 +29,7 @@ Each iteration is one pull request with its plan in [`docs/plans/`](plans/):
 | VM-2 | `feature/VM-2-application` | Command and query buses, use cases, the `Dispenser` port, event publication and the in-memory repository with optimistic concurrency. |
 | VM-3 | `feature/VM-3-infrastructure-cli` | JSON file repository with a shared contract test, console adapter, configuration presets and acceptance scenarios. |
 | VM-4 | `feature/VM-4-delivery` | Production image, final README, [architecture overview](architecture.md), ADR review and polish. |
+| VM-5 | `feature/VM-5-control-flow` | The *Control flow* convention (guard clauses, `match`, one level of nesting) and a behaviour-preserving refactor to it, guarded by characterisation tests. |
 
 ## Cycle of an iteration
 

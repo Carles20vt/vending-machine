@@ -67,13 +67,21 @@ final class FewestCoinsChangeMakerTest extends TestCase
         self::assertEquals($this->coins(3, 1)->inDescendingValue(), $change?->inDescendingValue());
     }
 
+    /**
+     * The exhaustive search applies ADR 0004 on its own: fewest coins first,
+     * then more coins of the larger denominations. Exact coins are compared, so
+     * the tie-break is checked on every case where combinations tie, and the
+     * test asserts that enough cases do.
+     */
     #[Group('BR-12')]
     public function test_it_agrees_with_an_exhaustive_search_on_random_small_stocks(): void
     {
         $changeMaker = new FewestCoinsChangeMaker();
         $random = new \Random\Randomizer(new \Random\Engine\Mt19937(20261204));
 
-        for ($case = 0; $case < 300; ++$case) {
+        $casesWithATie = 0;
+
+        for ($case = 0; $case < 1000; ++$case) {
             $stock = [];
             foreach ([1, 2, 3, 5, 7, 10, 25] as $minorUnits) {
                 if (0 === $random->getInt(0, 2)) {
@@ -81,44 +89,77 @@ final class FewestCoinsChangeMakerTest extends TestCase
                 }
                 $stock[$minorUnits] = $random->getInt(0, 4);
             }
-            $amount = $random->getInt(0, 60);
+            // Mostly amounts the stock can pay, and a few just above what it holds.
+            $amount = $random->getInt(0, self::valueOf($stock) + 10);
 
             $change = $changeMaker->makeChangeFor(Money::ofMinorUnits($amount), $this->stock($stock));
-            $fewestCoins = $this->fewestCoinsByExhaustiveSearch($amount, $stock);
+            [$expectedChange, $isATie] = $this->preferredChangeByExhaustiveSearch($amount, $stock);
+            $casesWithATie += $isATie ? 1 : 0;
 
             $description = sprintf('amount %d, stock %s', $amount, json_encode($stock));
-            self::assertSame($fewestCoins, $change?->count(), $description);
-            if (null !== $change) {
-                self::assertSame($amount, $change->total()->minorUnits(), $description);
-                self::assertTrue($this->stock($stock)->contains($change), $description);
-            }
+            self::assertSame(
+                $expectedChange,
+                null === $change ? null : array_map(static fn(Coin $coin): int => $coin->minorUnits(), $change->inDescendingValue()),
+                $description,
+            );
+        }
+        self::assertGreaterThanOrEqual(50, $casesWithATie, 'Too few cases exercise the tie-break.');
+    }
+
+    /**
+     * Tries every combination the stock allows and keeps the preferred one:
+     * the shortest, and among those the one with larger coins at the first
+     * difference (PHP compares lists of one length element by element).
+     *
+     * @param array<int, int> $stock count by minor units
+     *
+     * @return array{list<int>|null, bool} the coins from the most valuable, or null when none pays
+     *                                     the amount; and whether another combination is as short
+     */
+    private function preferredChangeByExhaustiveSearch(int $amount, array $stock): array
+    {
+        $denominations = array_keys($stock);
+        rsort($denominations);
+        $payingCombinations = [];
+        self::searchCombinations($denominations, $stock, 0, $amount, [], $payingCombinations);
+        if ([] === $payingCombinations) {
+            return [null, false];
+        }
+        $fewestCoins = min(array_map(count(...), $payingCombinations));
+        $shortest = array_values(array_filter($payingCombinations, static fn(array $coins): bool => count($coins) === $fewestCoins));
+        rsort($shortest);
+
+        return [$shortest[0], count($shortest) > 1];
+    }
+
+    /**
+     * @param list<int>       $denominations      from the most valuable
+     * @param array<int, int> $stock
+     * @param list<int>       $coins              chosen so far, from the most valuable
+     * @param list<list<int>> $payingCombinations every combination that pays the amount
+     */
+    private static function searchCombinations(array $denominations, array $stock, int $index, int $remaining, array $coins, array &$payingCombinations): void
+    {
+        if (0 === $remaining) {
+            $payingCombinations[] = $coins;
+
+            return;
+        }
+        if ($index === count($denominations)) {
+            return;
+        }
+        $denomination = $denominations[$index];
+        for ($count = 0; $count <= $stock[$denomination] && $count * $denomination <= $remaining; ++$count) {
+            self::searchCombinations($denominations, $stock, $index + 1, $remaining - $count * $denomination, [...$coins, ...array_fill(0, $count, $denomination)], $payingCombinations);
         }
     }
 
     /**
-     * @param array<int, int> $stock
+     * @param array<int, int> $countsByMinorUnits
      */
-    private function fewestCoinsByExhaustiveSearch(int $amount, array $stock): ?int
+    private static function valueOf(array $countsByMinorUnits): int
     {
-        $denominations = array_keys($stock);
-        $fewest = null;
-        $search = function (int $index, int $remaining, int $coinsUsed) use (&$search, &$fewest, $denominations, $stock): void {
-            if (0 === $remaining) {
-                $fewest = null === $fewest ? $coinsUsed : min($fewest, $coinsUsed);
-
-                return;
-            }
-            if ($index === count($denominations)) {
-                return;
-            }
-            $denomination = $denominations[$index];
-            for ($count = 0; $count <= $stock[$denomination] && $count * $denomination <= $remaining; ++$count) {
-                $search($index + 1, $remaining - $count * $denomination, $coinsUsed + $count);
-            }
-        };
-        $search(0, $amount, 0);
-
-        return $fewest;
+        return array_sum(array_map(static fn(int $minorUnits, int $count): int => $minorUnits * $count, array_keys($countsByMinorUnits), $countsByMinorUnits));
     }
 
     /**

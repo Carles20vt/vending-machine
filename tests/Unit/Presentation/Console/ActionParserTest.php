@@ -54,6 +54,7 @@ final class ActionParserTest extends TestCase
         yield 'a service with a malformed count' => ['SERVICE WATER=ten'];
         yield 'a service with a negative count' => ['SERVICE WATER=-1'];
         yield 'a service with a bare word' => ['SERVICE WATER'];
+        yield 'a service glued to its first pair' => ['SERVICEWATER=1'];
     }
 
     #[Group('BR-23')]
@@ -88,6 +89,26 @@ final class ActionParserTest extends TestCase
         } catch (CannotParseAction $refusal) {
             self::assertSame('SERVICE_TARGET_IS_REPEATED', $refusal->errorCode());
             self::assertSame(['token' => $token, 'target' => $target], $refusal->context());
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function servicesWithSeveralFaults(): iterable
+    {
+        yield 'a repetition before a malformed pair' => ['SERVICE WATER=1 WATER=2 BAD', 'SERVICE_TARGET_IS_REPEATED'];
+        yield 'a malformed pair before a repetition' => ['SERVICE BAD WATER=1 WATER=2', 'TOKEN_IS_NOT_RECOGNISED'];
+    }
+
+    #[DataProvider('servicesWithSeveralFaults')]
+    public function test_the_first_faulty_pair_of_a_service_decides_the_error(string $token, string $errorCode): void
+    {
+        try {
+            new ActionParser()->commandFor($token, 'machine-1');
+            self::fail('The service was expected to be refused.');
+        } catch (CannotParseAction $refusal) {
+            self::assertSame($errorCode, $refusal->errorCode());
         }
     }
 }
