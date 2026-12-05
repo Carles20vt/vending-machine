@@ -33,9 +33,10 @@ final readonly class JsonFileVendingMachineRepository implements VendingMachineR
         if (!is_file($file)) {
             throw CannotFindMachine::becauseItDoesNotExist($machineId);
         }
+        error_clear_last();
         $contents = @file_get_contents($file);
         if (false === $contents) {
-            throw CannotLoadMachine::becauseStoredStateIsUnreadable($machineId, 'the file cannot be read');
+            throw CannotLoadMachine::becauseStoredStateIsUnreadable($machineId, self::becauseOfLastError('the file cannot be read'));
         }
 
         try {
@@ -58,9 +59,10 @@ final readonly class JsonFileVendingMachineRepository implements VendingMachineR
     {
         $machineId = $machine->id();
         $this->ensureStateDirectoryExists($machineId);
+        error_clear_last();
         $lock = @fopen($this->stateDirectory . '/' . $machineId->toString() . '.lock', 'c');
         if (false === $lock) {
-            throw CannotSaveMachine::becauseStorageIsUnavailable($machineId, 'the lock file cannot be opened');
+            throw CannotSaveMachine::becauseStorageIsUnavailable($machineId, self::becauseOfLastError('the lock file cannot be opened'));
         }
 
         try {
@@ -100,25 +102,42 @@ final readonly class JsonFileVendingMachineRepository implements VendingMachineR
     {
         $temporaryFile = $this->stateFileOf($machineId) . '.' . bin2hex(random_bytes(4)) . '.tmp';
         $json = json_encode($document, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
+        error_clear_last();
         if (false === @file_put_contents($temporaryFile, $json . "\n")) {
-            throw CannotSaveMachine::becauseStorageIsUnavailable($machineId, 'the state cannot be written');
-        }
-        if (!@rename($temporaryFile, $this->stateFileOf($machineId))) {
+            $reason = self::becauseOfLastError('the state cannot be written');
             @unlink($temporaryFile);
 
-            throw CannotSaveMachine::becauseStorageIsUnavailable($machineId, 'the state cannot be put in place');
+            throw CannotSaveMachine::becauseStorageIsUnavailable($machineId, $reason);
+        }
+        if (!@rename($temporaryFile, $this->stateFileOf($machineId))) {
+            $reason = self::becauseOfLastError('the state cannot be put in place');
+            @unlink($temporaryFile);
+
+            throw CannotSaveMachine::becauseStorageIsUnavailable($machineId, $reason);
         }
     }
 
     private function ensureStateDirectoryExists(MachineId $machineId): void
     {
+        error_clear_last();
         if (!is_dir($this->stateDirectory) && !@mkdir($this->stateDirectory, 0o775, true) && !is_dir($this->stateDirectory)) {
-            throw CannotSaveMachine::becauseStorageIsUnavailable($machineId, sprintf('the directory %s cannot be created', $this->stateDirectory));
+            throw CannotSaveMachine::becauseStorageIsUnavailable($machineId, self::becauseOfLastError(sprintf('the directory %s cannot be created', $this->stateDirectory)));
         }
     }
 
     private function stateFileOf(MachineId $machineId): string
     {
         return $this->stateDirectory . '/' . $machineId->toString() . '.json';
+    }
+
+    /**
+     * File functions are silenced with @ so that no PHP warning leaks out; the
+     * warning they raised is kept as the cause in the named exception instead.
+     */
+    private static function becauseOfLastError(string $what): string
+    {
+        $lastError = error_get_last();
+
+        return null === $lastError ? $what : $what . ': ' . $lastError['message'];
     }
 }
