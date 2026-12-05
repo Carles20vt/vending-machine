@@ -17,6 +17,7 @@ Guidance for AI coding agents working in this repository.
 - **Named exceptions**: `CannotDoSomething::becauseReason(...)`, each with its own message, `errorCode()` and `context()`.
 - **Layers**: `Presentation → Core ← Infrastructure`. The Core never uses vendor code. Check with `make arch`.
 - **Money** is integer minor units in `Money`, never `float`.
+- **Control flow**: guard clauses first, `match` (with boolean, named arms) to choose among cases, one level of nesting per method, named conditions. See [`docs/conventions.md`](docs/conventions.md#control-flow).
 - **TDD**: red → green → refactor, one commit per step, on feature branches only.
 - **Human checkpoints**: stop at every checkpoint of the plan and wait for explicit approval. Never commit to `main` directly, merge without approval, or rebase or force-push shared branches.
 - **No company names** anywhere in code, docs or commit messages.
