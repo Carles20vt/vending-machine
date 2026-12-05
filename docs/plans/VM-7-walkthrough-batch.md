@@ -139,8 +139,8 @@ No business rule changes. The developer walked through the code after VM-6 and d
   - Pull request review (2026-12-05, `pr-review_VM-7_2026-12-05.md`), all accepted by the developer and applied: PRR-01 the default database URL encodes the state directory and the container escapes "%"; PRR-02 an unreadable stored version is unreadable on save too, and ADR 0009 records that the database adapter saves over an unreadable state when the version matches; PRR-03 the held-lock test proves the wait (and `$startedAt`, from the DOD-02 re-run); PRR-04 `pdo-pgsql://` and the SQLite-only busy timeout; PRR-05 ADR wording (the DI-01 commit's "16 tests each" was 14 to 16); PRR-06 the JSON encoding test asserts what it can prove; PRR-07 named match arms in `storedVersionOf`.
 
 ### Verification & Closure (VER)
-- [ ] VER-01 `make qa` and `make prod-check` green in CI on the pull request
-- [ ] VER-02 Pull request review resolved and merged with `--no-ff`
+- [x] VER-01 `make qa` and `make prod-check` green in CI on the pull request (PR #8, Quality gates passed)
+- [x] VER-02 Pull request review resolved and merged with `--no-ff` (PR #8, 2026-12-05 17:03)
 
 ### Definition of Done (DOD)
 - [x] DOD-01 `make demo` and `make prod-check` run on the database by default and on JSON with `VENDING_STORAGE=json`, with the same output
