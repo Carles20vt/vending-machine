@@ -51,7 +51,11 @@ RUN composer dump-autoload --no-dev --classmap-authoritative \
 # ---------------------------------------------------------------------------
 FROM php:${PHP_VERSION}-cli-alpine AS prod
 
-RUN adduser -D -u 1000 app
+# Production PHP settings; errors go to standard error, never mixed with the
+# responses on standard output.
+RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
+    && printf 'display_errors = stderr\n' > "$PHP_INI_DIR/conf.d/zz-console.ini" \
+    && adduser -D -u 1000 app
 
 WORKDIR /app
 COPY --from=vendor /app/vendor/ vendor/
@@ -65,4 +69,4 @@ RUN mkdir -p var/state && chown -R app:app var
 
 USER app
 VOLUME /app/var/state
-ENTRYPOINT ["bin/vending"]
+ENTRYPOINT ["/app/bin/vending"]

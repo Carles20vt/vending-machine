@@ -62,14 +62,14 @@ prod: ## Build the production image (vending-machine:prod)
 	docker build --target prod -t $(PROD_IMAGE) .
 
 demo: prod ## Run the challenge examples and the status on the production image
-	@volume=vending-demo-$$$$; \
+	@set -e; volume=vending-demo-$$$$; \
+	trap 'docker volume rm $$volume > /dev/null 2>&1 || true' EXIT; \
 	for sequence in $(DEMO_SEQUENCES); do \
 		echo "\$$ vending run \"$$sequence\""; \
 		docker run --rm -v $$volume:/app/var/state $(PROD_IMAGE) run "$$sequence"; \
 	done; \
 	echo "\$$ vending status"; \
-	docker run --rm -v $$volume:/app/var/state $(PROD_IMAGE) status; \
-	docker volume rm $$volume > /dev/null
+	docker run --rm -v $$volume:/app/var/state $(PROD_IMAGE) status
 
 prod-check: prod ## Check the exact output of the challenge examples on the production image
 	scripts/check-prod-image.sh $(PROD_IMAGE)
