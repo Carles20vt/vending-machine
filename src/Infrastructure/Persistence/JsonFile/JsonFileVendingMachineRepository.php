@@ -12,6 +12,7 @@ use App\Core\Component\Vending\Domain\Machine\MachineId;
 use App\Core\Component\Vending\Domain\Machine\SaveRefusal;
 use App\Core\Component\Vending\Domain\Machine\VendingMachine;
 use App\Core\Component\Vending\Domain\Machine\VendingMachineRepository;
+use App\Infrastructure\Persistence\MachineStateDocument;
 use JsonException;
 use UnexpectedValueException;
 

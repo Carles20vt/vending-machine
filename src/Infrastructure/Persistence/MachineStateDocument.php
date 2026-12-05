@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Infrastructure\Persistence\JsonFile;
+namespace App\Infrastructure\Persistence;
 
 use App\Core\Component\Vending\Domain\Cash\CashBox;
 use App\Core\Component\Vending\Domain\Cash\CoinTube;
@@ -21,9 +21,14 @@ use App\Core\Component\Vending\Domain\Product\Slot;
 use UnexpectedValueException;
 
 /**
- * The stored form of a machine: plain arrays of primitives, readable in the
- * JSON file. A machine is rebuilt only through `reconstitute`, so a document
- * that breaks an invariant is refused like any other invalid state.
+ * The stored form of a machine: plain arrays of primitives, readable as JSON,
+ * shared by the JSON-file and the database adapters. A machine is rebuilt only
+ * through `reconstitute`, so a document that breaks an invariant is refused
+ * like any other invalid state.
+ *
+ * The JSON file keeps the version inside the document (`of`, `machineFrom`);
+ * the database keeps it in its own column, so the state there has no version
+ * (`stateOf`, `machineAtVersion`) and the two can never disagree.
  */
 final class MachineStateDocument
 {
@@ -32,9 +37,16 @@ final class MachineStateDocument
      */
     public static function of(VendingMachine $machine, int $version): array
     {
+        return ['machineId' => $machine->id()->toString(), 'version' => $version] + self::stateOf($machine);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function stateOf(VendingMachine $machine): array
+    {
         return [
             'machineId' => $machine->id()->toString(),
-            'version' => $version,
             'denominations' => array_map(
                 static fn(Denomination $denomination): array => [
                     'minorUnits' => $denomination->coin()->minorUnits(),
@@ -73,13 +85,23 @@ final class MachineStateDocument
      */
     public static function machineFrom(array $document): VendingMachine
     {
+        return self::machineAtVersion($document, self::int($document, 'version'));
+    }
+
+    /**
+     * @param array<mixed> $state
+     *
+     * @throws UnexpectedValueException when a field is missing or has the wrong type
+     */
+    public static function machineAtVersion(array $state, int $version): VendingMachine
+    {
         return VendingMachine::reconstitute(
-            MachineId::fromString(self::string($document, 'machineId')),
+            MachineId::fromString(self::string($state, 'machineId')),
             CoinSet::of(...array_map(
                 static fn(array $denomination): Denomination => self::bool($denomination, 'dispensable')
                     ? Denomination::dispensable(Coin::ofMinorUnits(self::int($denomination, 'minorUnits')))
                     : Denomination::notDispensable(Coin::ofMinorUnits(self::int($denomination, 'minorUnits'))),
-                self::list($document, 'denominations'),
+                self::list($state, 'denominations'),
             )),
             Inventory::of(...array_map(
                 static fn(array $slot): Slot => Slot::holding(
@@ -88,7 +110,7 @@ final class MachineStateDocument
                     self::int($slot, 'quantity'),
                     self::int($slot, 'capacity'),
                 ),
-                self::list($document, 'slots'),
+                self::list($state, 'slots'),
             )),
             CoinTubes::of(...array_map(
                 static fn(array $tube): CoinTube => CoinTube::holding(
@@ -96,12 +118,12 @@ final class MachineStateDocument
                     self::int($tube, 'count'),
                     self::int($tube, 'capacity'),
                 ),
-                self::list($document, 'coinTubes'),
+                self::list($state, 'coinTubes'),
             )),
-            CashBox::holding(self::coinsFrom(self::list($document, 'cashBox'))),
-            self::coinsFrom(self::list($document, 'insertedCoins')),
-            Money::ofMinorUnits(self::int($document, 'maximumBalanceMinorUnits')),
-            self::int($document, 'version'),
+            CashBox::holding(self::coinsFrom(self::list($state, 'cashBox'))),
+            self::coinsFrom(self::list($state, 'insertedCoins')),
+            Money::ofMinorUnits(self::int($state, 'maximumBalanceMinorUnits')),
+            $version,
         );
     }
 

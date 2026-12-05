@@ -54,11 +54,13 @@ final class DbalVendingMachineRepositoryTest extends VendingMachineRepositoryCon
 
         try {
             self::assertSame(1, $repository->get(MachineId::fromString('machine-1'))->version());
+            $startedAt = microtime(true);
             $repository->save($machine);
             self::fail('The save should wait for the lock and give up.');
         } catch (CannotSaveMachine $failure) {
             self::assertSame('STORAGE_IS_UNAVAILABLE', $failure->errorCode());
             self::assertStringContainsString('database is locked', $failure->getMessage());
+            self::assertLessThan(3.0, microtime(true) - $startedAt, 'The save waits the busy timeout, not the driver default.');
         } finally {
             $otherWriter->exec('ROLLBACK');
         }
