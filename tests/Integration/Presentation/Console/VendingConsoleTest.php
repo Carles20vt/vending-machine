@@ -146,7 +146,7 @@ final class VendingConsoleTest extends TestCase
         self::assertStringContainsString('Cash box: none', $tester->getDisplay());
     }
 
-    public function test_the_status_marks_a_sold_out_product_and_lists_what_can_be_bought(): void
+    public function test_the_status_marks_a_sold_out_product_and_lists_what_is_in_stock(): void
     {
         $this->tester()->run(['command' => 'run', 'sequence' => 'SERVICE WATER=0 JUICE=4 SODA=1']);
 

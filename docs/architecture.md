@@ -53,7 +53,7 @@ The folders follow the Explicit Architecture reference layout (`Core/Component/<
 | Specification | base in `Core/SharedKernel/Specification`, rules in the component's Domain | `SlotIsSoldOut`: refuses the sale and selects what is in stock for the status ([ADR 0011](adr/0011-specification-objects-for-rules-that-both-validate-and-select.md)) |
 | Domain events, named refusals | `Domain/Event`, `Domain/Exception` | `ProductVended`, `CannotSellProduct` |
 | Ports | `Core/Port` (buses), `Application/Port` (`Dispenser`), `Domain/Machine` (`VendingMachineRepository`) | The repository interface lives beside the aggregate it stores (ADR 0001). |
-| Driven adapters | `Infrastructure/<tool>/<vendor>` | `Persistence/Dbal`, `Bus/Messenger` |
+| Driven adapters | `Infrastructure/<concern>/<technology>` | `Persistence/Dbal`, `Persistence/JsonFile`, `Bus/Messenger` |
 | Driving adapters | `Presentation/Console` | `RunCommand`, `StatusCommand` |
 | Composition root | `bin/`, `config/` | `config/services.php` |
 

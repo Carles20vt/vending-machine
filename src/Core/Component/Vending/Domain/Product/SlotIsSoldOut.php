@@ -10,7 +10,7 @@ use App\Core\SharedKernel\Specification\Specification;
  * A slot with no units left cannot sell (BR-08).
  *
  * One rule, two uses (ADR 0011): the machine refuses the sale with it, and the
- * status shows which products are sold out and which can be bought now.
+ * status shows which products are sold out and which are in stock.
  *
  * @extends Specification<Slot>
  */

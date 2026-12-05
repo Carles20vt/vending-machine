@@ -13,7 +13,7 @@ final readonly class MachineStatusView
     /**
      * @param list<int>            $insertedCoinsInMinorUnits from the most valuable
      * @param list<SlotStatus>     $slots
-     * @param list<string>         $selectorsInStock          the products that can be bought now, in slot order
+     * @param list<string>         $selectorsInStock          the selectors whose slot has units left, in slot order
      * @param list<CoinTubeStatus> $coinTubes                 from the most valuable coin
      * @param list<int>            $cashBoxCoinsInMinorUnits  from the most valuable
      */

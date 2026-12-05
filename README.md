@@ -117,7 +117,7 @@ $ bin/vending run "RETURN-COIN"
 # exit 0
 ```
 
-**`SERVICE`** sets the units of each slot and the coins in each tube, and gives out the cash box; a bare `SERVICE` only collects the cash box. A count above the capacity is refused and nothing changes. With the tubes empty, a sale that needs change is refused, and `status` marks the sold-out product and lists what can be bought now. Anyone at the console can run `SERVICE`: the challenge asks for no authentication, and an HTTP adapter would protect it by role without touching the Core.
+**`SERVICE`** sets the units of each slot and the coins in each tube, and gives out the cash box; a bare `SERVICE` only collects the cash box. A count above the capacity is refused and nothing changes. With the tubes empty, a sale that needs change is refused, and `status` marks the sold-out product and lists what is in stock: SODA is listed although, with no change in the tubes, its sale above was refused. Anyone at the console can run `SERVICE`: the challenge asks for no authentication, and an HTTP adapter would protect it by role without touching the Core.
 
 ```text
 $ bin/vending run "SERVICE WATER=0 0.25=0 0.10=0 0.05=0"
