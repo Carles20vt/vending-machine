@@ -86,14 +86,12 @@ final readonly class CoinTubes
         foreach ($coins->distinctCoins() as $coin) {
             $tube = $this->tubesByMinorUnits[$coin->minorUnits()] ?? null;
             $countToDeposit = $coins->countOf($coin);
+            $countThatFits = null === $tube ? 0 : min($countToDeposit, $tube->roomLeft());
+            $overflow = $overflow->withAll(CoinCollection::ofCount($coin, $countToDeposit - $countThatFits));
             if (null === $tube) {
-                $overflow = $overflow->withAll(CoinCollection::ofCount($coin, $countToDeposit));
-
                 continue;
             }
-            $countThatFits = min($countToDeposit, $tube->roomLeft());
             $tubes = $tubes->with($tube->withCount($tube->count() + $countThatFits));
-            $overflow = $overflow->withAll(CoinCollection::ofCount($coin, $countToDeposit - $countThatFits));
         }
 
         return new CoinDeposit($tubes, $overflow);
