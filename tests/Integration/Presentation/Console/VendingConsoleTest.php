@@ -146,6 +146,24 @@ final class VendingConsoleTest extends TestCase
         self::assertStringContainsString('Cash box: none', $tester->getDisplay());
     }
 
+    public function test_the_status_marks_a_sold_out_product_and_lists_what_can_be_bought(): void
+    {
+        $this->tester()->run(['command' => 'run', 'sequence' => 'SERVICE WATER=0 JUICE=4 SODA=1']);
+
+        $display = $this->statusDisplay();
+
+        self::assertMatchesRegularExpression('/^\s+WATER\s+Water\s+0\.65\s+0\/10\s+SOLD OUT$/m', $display);
+        self::assertMatchesRegularExpression('/^\s+JUICE\s+Juice\s+1\s+4\/10$/m', $display);
+        self::assertMatchesRegularExpression('/^In stock: JUICE, SODA$/m', $display);
+    }
+
+    public function test_the_status_says_none_is_in_stock_when_every_slot_is_empty(): void
+    {
+        $this->tester()->run(['command' => 'run', 'sequence' => 'SERVICE WATER=0 JUICE=0 SODA=0']);
+
+        self::assertMatchesRegularExpression('/^In stock: none$/m', $this->statusDisplay());
+    }
+
     public function test_the_database_storage_keeps_an_sqlite_file_in_the_state_directory(): void
     {
         $this->tester()->run(['command' => 'run', 'sequence' => '1']);

@@ -29,9 +29,10 @@ final class GetMachineStatusTest extends TestCase
                 balanceMinorUnits: 35,
                 insertedCoinsInMinorUnits: [25, 10],
                 slots: [
-                    new SlotStatus('WATER', 'Water', 65, 2, 10),
-                    new SlotStatus('SODA', 'Soda', 150, 0, 10),
+                    new SlotStatus('WATER', 'Water', 65, 2, 10, soldOut: false),
+                    new SlotStatus('SODA', 'Soda', 150, 0, 10, soldOut: true),
                 ],
+                selectorsInStock: ['WATER'],
                 coinTubes: [
                     new CoinTubeStatus(25, 0, 50),
                     new CoinTubeStatus(10, 1, 50),
