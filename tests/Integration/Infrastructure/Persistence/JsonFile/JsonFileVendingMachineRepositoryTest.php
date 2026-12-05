@@ -182,7 +182,7 @@ final class JsonFileVendingMachineRepositoryTest extends VendingMachineRepositor
             MachineId::fromString('machine-1'),
             VendingMachineMother::challengeCoinSet(),
             Inventory::of(Slot::holding(Selector::fromCode('WATER'), Product::named("Agua \xB1", Money::ofMinorUnits(65)), 1, 10)),
-            VendingMachineMother::coinTubes([25 => 0]),
+            VendingMachineMother::coinTubes([25 => 0, 10 => 0, 5 => 0]),
             Money::ofMinorUnits(500),
         );
 
