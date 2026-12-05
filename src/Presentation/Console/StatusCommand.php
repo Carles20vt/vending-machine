@@ -53,8 +53,10 @@ final class StatusCommand extends Command
         $output->writeln(sprintf('Inserted coins: %s', self::coins($status->insertedCoinsInMinorUnits)));
         $output->writeln('Products:');
         foreach ($status->slots as $slot) {
-            $output->writeln(sprintf('  %-6s %-8s %6s  %d/%d', $slot->selector, $slot->productName, AmountNotation::of($slot->priceMinorUnits), $slot->quantity, $slot->capacity));
+            $row = sprintf('  %-6s %-8s %6s  %d/%d', $slot->selector, $slot->productName, AmountNotation::of($slot->priceMinorUnits), $slot->quantity, $slot->capacity);
+            $output->writeln($slot->soldOut ? $row . '  SOLD OUT' : $row);
         }
+        $output->writeln(sprintf('In stock: %s', [] === $status->selectorsInStock ? 'none' : implode(', ', $status->selectorsInStock)));
         $output->writeln('Coin tubes:');
         foreach ($status->coinTubes as $tube) {
             $output->writeln(sprintf('  %6s  %d/%d', AmountNotation::of($tube->coinMinorUnits), $tube->count, $tube->capacity));
