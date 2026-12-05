@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 
 /*
  * Builds the compiled container for one state directory and storage. Shared by
@@ -18,9 +20,7 @@ return static function (string $stateDirectory, string $storage, ?string $databa
     $container->setParameter('vending.storage', $storage);
     $container->setParameter('vending.database_url', $databaseUrl ?? 'pdo-sqlite:///' . $stateDirectory . '/vending.sqlite');
 
-    /** @var callable(ContainerBuilder): void $defineServices */
-    $defineServices = require __DIR__ . '/services.php';
-    $defineServices($container);
+    new PhpFileLoader($container, new FileLocator(__DIR__))->load('services.php');
     $container->compile();
 
     return $container;

@@ -31,83 +31,83 @@ use App\Infrastructure\Bus\Messenger\MessengerEventBus;
 use App\Infrastructure\Bus\Messenger\MessengerQueryBus;
 use App\Infrastructure\Persistence\Dbal\DbalVendingMachineRepository;
 use App\Infrastructure\Persistence\JsonFile\JsonFileVendingMachineRepository;
-use App\Presentation\Console\ActionParser;
 use App\Presentation\Console\CannotChooseStorage;
 use App\Presentation\Console\ConsoleDispenser;
-use App\Presentation\Console\ErrorPresenter;
 use App\Presentation\Console\MachineOnFirstUse;
 use App\Presentation\Console\RunCommand;
 use App\Presentation\Console\StatusCommand;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
-use Symfony\Component\DependencyInjection\Definition;
-use Symfony\Component\DependencyInjection\Reference;
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+
+use function Symfony\Component\DependencyInjection\Loader\Configurator\inline_service;
+use function Symfony\Component\DependencyInjection\Loader\Configurator\param;
+use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 
 /*
- * Every service is defined explicitly, without autowiring, so the wiring of
- * ports to adapters reads in one place. Public services are the entry points:
- * the console commands, and the ports the acceptance tests drive.
+ * Hybrid wiring (ADR 0010). Constructors are autowired, and `load()` registers
+ * the Application, Infrastructure and Presentation classes; the Domain is not
+ * loaded (value objects, not services). What a reader must see stays explicit
+ * here: which adapter serves each port, the Messenger handler and subscriber
+ * maps, the scalar arguments, the machine presets and the public entry points
+ * (the console commands, and the ports the acceptance tests drive). No
+ * framework attribute is used in `src/`, so the Core stays vendor-free
+ * (ADR 0001). Patterns use one level only: `**` needs symfony/finder, which
+ * the production image does not have.
  */
-return static function (ContainerBuilder $container): void {
-    // Infrastructure adapters behind the Core ports.
-    $container->register(DbalVendingMachineRepository::class, DbalVendingMachineRepository::class)
-        ->setArguments(['%vending.database_url%']);
-    $container->register(JsonFileVendingMachineRepository::class, JsonFileVendingMachineRepository::class)
-        ->setArguments(['%vending.state_directory%']);
+return static function (ContainerConfigurator $configurator, ContainerBuilder $container): void {
+    $services = $configurator->services()->defaults()->autowire();
+
+    $services->load('App\\Core\\Component\\Vending\\Application\\', '../src/Core/Component/Vending/Application/');
+    $services->load('App\\Infrastructure\\', '../src/Infrastructure/')
+        ->exclude('../src/Infrastructure/Bus/Messenger/Messenger*Bus.php'); // built by MessengerBusFactory
+    $services->load('App\\Presentation\\', '../src/Presentation/');
+
+    // Which adapter serves each port. load() would alias an interface with a
+    // single implementation by itself; every port is aliased here anyway, so
+    // the wiring of ports to adapters reads in one place.
+    $services->set(DbalVendingMachineRepository::class)->arg('$databaseUrl', param('vending.database_url'));
+    $services->set(JsonFileVendingMachineRepository::class)->arg('$stateDirectory', param('vending.state_directory'));
     $storage = $container->getParameter('vending.storage');
     $storage = is_string($storage) ? $storage : '';
-    $container->setAlias(VendingMachineRepository::class, match ($storage) {
+    $services->alias(VendingMachineRepository::class, match ($storage) {
         'database' => DbalVendingMachineRepository::class,
         'json' => JsonFileVendingMachineRepository::class,
         default => throw CannotChooseStorage::becauseItIsUnknown($storage),
-    })->setPublic(true);
-    $container->register(ChangeMaker::class, FewestCoinsChangeMaker::class);
-    $container->register(ConsoleDispenser::class, ConsoleDispenser::class);
-    $container->setAlias(Dispenser::class, ConsoleDispenser::class);
+    })->public();
+    $services->set(FewestCoinsChangeMaker::class);
+    $services->alias(ChangeMaker::class, FewestCoinsChangeMaker::class);
+    $services->alias(Dispenser::class, ConsoleDispenser::class);
 
-    // Event bus: what leaves the machine goes to the dispenser.
-    $container->register(DispenseWhatLeavesTheMachine::class, DispenseWhatLeavesTheMachine::class)
-        ->setArguments([new Reference(Dispenser::class)]);
-    $subscriber = new Reference(DispenseWhatLeavesTheMachine::class);
-    $container->register(EventBus::class, MessengerEventBus::class)
-        ->setFactory([MessengerBusFactory::class, 'eventBus'])
-        ->setArguments([[
+    // The buses: what leaves the machine goes to the dispenser; one handler
+    // per command and per query.
+    $subscriber = service(DispenseWhatLeavesTheMachine::class);
+    $services->set(EventBus::class, MessengerEventBus::class)
+        ->factory([MessengerBusFactory::class, 'eventBus'])
+        ->args([[
             ProductVended::class => [[$subscriber, 'onProductVended']],
             CoinsReturned::class => [[$subscriber, 'onCoinsReturned']],
             MachineServiced::class => [[$subscriber, 'onMachineServiced']],
         ]]);
-
-    // Command bus: one handler per command.
-    $repository = new Reference(VendingMachineRepository::class);
-    $eventBus = new Reference(EventBus::class);
-    $container->register(InstallMachineHandler::class, InstallMachineHandler::class)->setArguments([$repository]);
-    $container->register(InsertCoinHandler::class, InsertCoinHandler::class)->setArguments([$repository, $eventBus]);
-    $container->register(SelectProductHandler::class, SelectProductHandler::class)
-        ->setArguments([$repository, new Reference(ChangeMaker::class), $eventBus]);
-    $container->register(ReturnCoinsHandler::class, ReturnCoinsHandler::class)->setArguments([$repository, $eventBus]);
-    $container->register(ServiceMachineHandler::class, ServiceMachineHandler::class)->setArguments([$repository, $eventBus]);
-    $container->register(CommandBus::class, MessengerCommandBus::class)
-        ->setFactory([MessengerBusFactory::class, 'commandBus'])
-        ->setArguments([[
-            InstallMachine::class => new Reference(InstallMachineHandler::class),
-            InsertCoin::class => new Reference(InsertCoinHandler::class),
-            SelectProduct::class => new Reference(SelectProductHandler::class),
-            ReturnCoins::class => new Reference(ReturnCoinsHandler::class),
-            ServiceMachine::class => new Reference(ServiceMachineHandler::class),
+    $services->set(CommandBus::class, MessengerCommandBus::class)
+        ->factory([MessengerBusFactory::class, 'commandBus'])
+        ->args([[
+            InstallMachine::class => service(InstallMachineHandler::class),
+            InsertCoin::class => service(InsertCoinHandler::class),
+            SelectProduct::class => service(SelectProductHandler::class),
+            ReturnCoins::class => service(ReturnCoinsHandler::class),
+            ServiceMachine::class => service(ServiceMachineHandler::class),
         ]]);
+    $services->set(QueryBus::class, MessengerQueryBus::class)
+        ->factory([MessengerBusFactory::class, 'queryBus'])
+        ->args([[GetMachineStatus::class => service(GetMachineStatusHandler::class)]])
+        ->public();
 
-    // Query bus.
-    $container->register(GetMachineStatusHandler::class, GetMachineStatusHandler::class)->setArguments([$repository]);
-    $container->register(QueryBus::class, MessengerQueryBus::class)
-        ->setFactory([MessengerBusFactory::class, 'queryBus'])
-        ->setArguments([[GetMachineStatus::class => new Reference(GetMachineStatusHandler::class)]])
-        ->setPublic(true);
-
-    // Console adapter.
+    // The console: the machine presets, and the entry points.
     /** @var array<string, array{denominations: list<array{minorUnits: int, dispensable: bool}>, slots: list<array{selector: string, name: string, priceMinorUnits: int, quantity: int, capacity: int}>, coinTubes: list<array{minorUnits: int, count: int, capacity: int}>, maximumBalanceMinorUnits: int}> $presets */
     $presets = require __DIR__ . '/machines.php';
     $installCommands = [];
     foreach ($presets as $machineId => $preset) {
-        $installCommands[$machineId] = new Definition(InstallMachine::class, [
+        $installCommands[$machineId] = inline_service(InstallMachine::class)->args([
             $machineId,
             $preset['denominations'],
             $preset['slots'],
@@ -115,25 +115,7 @@ return static function (ContainerBuilder $container): void {
             $preset['maximumBalanceMinorUnits'],
         ]);
     }
-    $container->register(MachineOnFirstUse::class, MachineOnFirstUse::class)
-        ->setArguments([new Reference(CommandBus::class), $installCommands])
-        ->setPublic(true);
-    $container->register(ActionParser::class, ActionParser::class);
-    $container->register(ErrorPresenter::class, ErrorPresenter::class);
-    $container->register(RunCommand::class, RunCommand::class)
-        ->setArguments([
-            new Reference(MachineOnFirstUse::class),
-            new Reference(ActionParser::class),
-            new Reference(CommandBus::class),
-            new Reference(ConsoleDispenser::class),
-            new Reference(ErrorPresenter::class),
-        ])
-        ->setPublic(true);
-    $container->register(StatusCommand::class, StatusCommand::class)
-        ->setArguments([
-            new Reference(MachineOnFirstUse::class),
-            new Reference(QueryBus::class),
-            new Reference(ErrorPresenter::class),
-        ])
-        ->setPublic(true);
+    $services->set(MachineOnFirstUse::class)->arg('$presetsByMachineId', $installCommands)->public();
+    $services->set(RunCommand::class)->public();
+    $services->set(StatusCommand::class)->public();
 };

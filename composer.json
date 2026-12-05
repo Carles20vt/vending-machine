@@ -8,6 +8,7 @@
         "ext-pdo": "*",
         "ext-pdo_sqlite": "*",
         "doctrine/dbal": "^4.4",
+        "symfony/config": "^8.2",
         "symfony/console": "^8.0",
         "symfony/dependency-injection": "^8.0",
         "symfony/messenger": "^8.0"
