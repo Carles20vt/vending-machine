@@ -21,9 +21,9 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The behaviour every VendingMachineRepository adapter must share (BR-22).
- * Each adapter's test extends it and provides a fresh, empty repository.
+ * Each adapter's test extends it, provides a fresh, empty repository and
+ * carries the BR-22 group (PHPUnit does not inherit class-level groups yet).
  */
-#[Group('BR-22')]
 abstract class VendingMachineRepositoryContract extends TestCase
 {
     private VendingMachineRepository $repository;
