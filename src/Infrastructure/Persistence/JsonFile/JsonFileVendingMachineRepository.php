@@ -9,6 +9,7 @@ use App\Core\Component\Vending\Domain\Exception\CannotLoadMachine;
 use App\Core\Component\Vending\Domain\Exception\CannotSaveMachine;
 use App\Core\Component\Vending\Domain\Exception\VendingMachineException;
 use App\Core\Component\Vending\Domain\Machine\MachineId;
+use App\Core\Component\Vending\Domain\Machine\SaveRefusal;
 use App\Core\Component\Vending\Domain\Machine\VendingMachine;
 use App\Core\Component\Vending\Domain\Machine\VendingMachineRepository;
 use JsonException;
@@ -86,17 +87,9 @@ final readonly class JsonFileVendingMachineRepository implements VendingMachineR
     private function assertMachineCanBeSaved(VendingMachine $machine): void
     {
         $storedVersion = is_file($this->stateFileOf($machine->id())) ? $this->get($machine->id())->version() : null;
-        $isNewButAlreadyStored = 0 === $machine->version() && null !== $storedVersion;
-        $isKnownButMissing = 0 !== $machine->version() && null === $storedVersion;
-        $wasModifiedSinceLoaded = null !== $storedVersion && $storedVersion !== $machine->version();
-        if ($isNewButAlreadyStored) {
-            throw CannotSaveMachine::becauseItAlreadyExists($machine->id());
-        }
-        if ($isKnownButMissing) {
-            throw CannotFindMachine::becauseItDoesNotExist($machine->id());
-        }
-        if ($wasModifiedSinceLoaded) {
-            throw CannotSaveMachine::becauseItWasModifiedConcurrently($machine->id(), $machine->version(), $storedVersion);
+        $refusal = SaveRefusal::for($machine, $storedVersion);
+        if (null !== $refusal) {
+            throw $refusal;
         }
     }
 

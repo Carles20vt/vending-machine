@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Infrastructure\Persistence\InMemory;
 
 use App\Core\Component\Vending\Domain\Exception\CannotFindMachine;
-use App\Core\Component\Vending\Domain\Exception\CannotSaveMachine;
 use App\Core\Component\Vending\Domain\Machine\MachineId;
+use App\Core\Component\Vending\Domain\Machine\SaveRefusal;
 use App\Core\Component\Vending\Domain\Machine\VendingMachine;
 use App\Core\Component\Vending\Domain\Machine\VendingMachineRepository;
 
@@ -32,17 +32,9 @@ final class InMemoryVendingMachineRepository implements VendingMachineRepository
     {
         $stored = $this->snapshotsById[$machine->id()->toString()] ?? null;
         $storedVersion = $stored?->version();
-        $isNewButAlreadyStored = 0 === $machine->version() && null !== $storedVersion;
-        $isKnownButMissing = 0 !== $machine->version() && null === $storedVersion;
-        $wasModifiedSinceLoaded = null !== $storedVersion && $storedVersion !== $machine->version();
-        if ($isNewButAlreadyStored) {
-            throw CannotSaveMachine::becauseItAlreadyExists($machine->id());
-        }
-        if ($isKnownButMissing) {
-            throw CannotFindMachine::becauseItDoesNotExist($machine->id());
-        }
-        if ($wasModifiedSinceLoaded) {
-            throw CannotSaveMachine::becauseItWasModifiedConcurrently($machine->id(), $machine->version(), $storedVersion);
+        $refusal = SaveRefusal::for($machine, $storedVersion);
+        if (null !== $refusal) {
+            throw $refusal;
         }
 
         $this->snapshotsById[$machine->id()->toString()] = self::asStored($machine, $machine->version() + 1);

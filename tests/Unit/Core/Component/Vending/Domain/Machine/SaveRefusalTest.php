@@ -45,6 +45,13 @@ final class SaveRefusalTest extends TestCase
         self::assertEquals(CannotSaveMachine::becauseItWasModifiedConcurrently($machine->id(), 2, 3), SaveRefusal::for($machine, 3));
     }
 
+    public function test_a_loaded_machine_ahead_of_the_stored_version_is_refused(): void
+    {
+        $machine = self::loadedAtVersion(3);
+
+        self::assertEquals(CannotSaveMachine::becauseItWasModifiedConcurrently($machine->id(), 3, 2), SaveRefusal::for($machine, 2));
+    }
+
     private static function loadedAtVersion(int $version): VendingMachine
     {
         $installed = VendingMachineMother::installed();
