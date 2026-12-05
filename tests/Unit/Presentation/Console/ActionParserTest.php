@@ -54,6 +54,7 @@ final class ActionParserTest extends TestCase
         yield 'a service with a malformed count' => ['SERVICE WATER=ten'];
         yield 'a service with a negative count' => ['SERVICE WATER=-1'];
         yield 'a service with a bare word' => ['SERVICE WATER'];
+        yield 'a service glued to its first pair' => ['SERVICEWATER=1'];
     }
 
     #[Group('BR-23')]
