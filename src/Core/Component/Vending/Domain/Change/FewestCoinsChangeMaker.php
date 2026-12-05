@@ -56,10 +56,11 @@ final readonly class FewestCoinsChangeMaker implements ChangeMaker
      */
     private function fewestCoinsTableWith(Coin $coin, int $stock, array $previousTable): array
     {
-        $fewestWithThisCoin = $previousTable;
-        $coinsTaken = array_fill(0, count($previousTable), 0);
+        // Paying nothing takes no coins.
+        $fewestWithThisCoin = [0];
+        $coinsTaken = [0];
         for ($partialAmount = 1; $partialAmount < count($previousTable); ++$partialAmount) {
-            [$fewestWithThisCoin[$partialAmount], $coinsTaken[$partialAmount]] = $this->fewestCoinsToPay($partialAmount, $coin, $stock, $previousTable);
+            [$fewestWithThisCoin[], $coinsTaken[]] = $this->fewestCoinsToPay($partialAmount, $coin, $stock, $previousTable);
         }
 
         return [$fewestWithThisCoin, $coinsTaken];

@@ -80,7 +80,7 @@ make qa          # composer audit, coding style, PHPStan (max), Deptrac, every t
 
 | Level | Proves |
 |---|---|
-| Unit | value objects, the change maker (including the cases where greedy fails), every invariant of the aggregate |
+| Unit | value objects, the change maker (the cases where greedy fails, and an exhaustive search over random stocks that must pick the same coins), every invariant of the aggregate |
 | Integration | use cases through the real buses; one repository contract run against both adapters; two processes racing on one machine; the console's output and exit codes; the real `bin/vending` process |
 | Specification | every acceptance criterion of the spec has exactly one scenario |
 | Acceptance | one Behat scenario per acceptance criterion (`@AC-01` … `@AC-20`), written in the spec's words |
@@ -90,7 +90,7 @@ Test doubles are hand-written stubs; no mocking framework. CI runs `make qa` and
 
 ## How it was built
 
-Spec-driven, in five iterations, each a pull request with its plan in [docs/plans/](docs/plans/) ([process](docs/process.md)):
+Spec-driven, in six iterations, each a pull request with its plan in [docs/plans/](docs/plans/) ([process](docs/process.md)):
 
 - The specification and each plan were written and approved before any code.
 - From the domain iteration on, each plan went through an architecture review, and every pull request through a code review, by a reviewer without prior context; every finding was accepted or rejected by the developer, and the plans record which.

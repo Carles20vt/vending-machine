@@ -7,8 +7,8 @@ key: VM-5
 
 ## Status & Timestamps
 
-- **Created:** 2026-12-05 12:15 · **Executed:** — · **Verified:** —
-- **Branch:** feature/VM-5-control-flow · **State:** planned · **Verification evidence:** —
+- **Created:** 2026-12-05 12:15 · **Executed:** 2026-12-05 12:27 · **Verified:** —
+- **Branch:** feature/VM-5-control-flow · **State:** executed · **Verification evidence:** `make qa` and `make prod-check` green locally; CI pending on the pull request
 
 ## Revision History
 
@@ -111,27 +111,27 @@ The behaviour stays exactly as spec 0001 describes it; every refactor is covered
 - [x] PRE-03 Plan approved (Revision 1) (2026-12-05 12:18)
 
 ### Convention (CNV)
-- [ ] CNV-01 *Control flow* rule in `conventions.md` and `CLAUDE.md` (Q1, Q2)
+- [x] CNV-01 *Control flow* rule in `conventions.md` and `CLAUDE.md` (Q1, Q2) (2026-12-05 12:20)
 
 ### Tests (TST)
-- [ ] TST-01 Exhaustive-search test compares the exact coins, tie-break included (Q7, AR-01)
-- [ ] TST-02 Characterisation: the first faulty `SERVICE` pair decides the error (AR-04)
-- [ ] TST-03 Characterisation: a rethrown failure writes nothing to standard error (AR-03)
+- [x] TST-01 Exhaustive-search test compares the exact coins, tie-break included (Q7, AR-01) (2026-12-05 12:19)
+- [x] TST-02 Characterisation: the first faulty `SERVICE` pair decides the error (AR-04) (2026-12-05 12:19)
+- [x] TST-03 Characterisation: a rethrown failure writes nothing to standard error (AR-03) (2026-12-05 12:19)
 
 ### Refactor (REF)
-- [ ] REF-01 `ActionParser` (Q3)
-- [ ] REF-02 `ErrorPresenter::exitCodeFor`, `RunCommand`, `StatusCommand` (Q4)
-- [ ] REF-03 `FewestCoinsChangeMaker` (Q5, AR-02)
-- [ ] REF-04 `MessengerBusFactory::messageBus`, `CoinCollection::without`, `CoinSet::dispensableCoins` (AR-05, AR-08)
-- [ ] REF-05 Optional, only if clearer: `AmountNotation::of`, `VendingMachine::service`, `CoinTubes::deposit` (AR-08)
+- [x] REF-01 `ActionParser` (Q3) (2026-12-05 12:21)
+- [x] REF-02 `ErrorPresenter::exitCodeFor`, `RunCommand`, `StatusCommand` (Q4) (2026-12-05 12:23)
+- [x] REF-03 `FewestCoinsChangeMaker` (Q5, AR-02) (2026-12-05 12:24)
+- [x] REF-04 `MessengerBusFactory::messageBus`, `CoinCollection::without`, `CoinSet::dispensableCoins` (AR-05, AR-08) (2026-12-05 12:24)
+- [x] REF-05 Optional, only if clearer: `AmountNotation::of`, `VendingMachine::service`, `CoinTubes::deposit` (AR-08) (2026-12-05 12:25) — `service` and `deposit` done; `AmountNotation::of` left as is (one guard, one return)
 
 ### Documentation (DOC)
-- [ ] DOC-01 README (six iterations; the exhaustive-search test mentioned again) and `process.md` updated; VM-4 plan VER-02 marked
+- [x] DOC-01 README (six iterations; the exhaustive-search test mentioned again) and `process.md` updated; VM-4 plan VER-02 marked (2026-12-05 12:27)
 
 ### Verification & Closure (VER)
 - [ ] VER-01 `make qa` and `make prod-check` green in CI on the pull request
 - [ ] VER-02 Pull request review resolved and merged with `--no-ff`
 
 ### Definition of Done (DOD)
-- [ ] DOD-01 An AST scan finds no method in `src/` nesting more than one level as Q1 defines it, except where this plan records why
-- [ ] DOD-02 No test changed its assertions; the whole suite stayed green at every commit
+- [x] DOD-01 An AST scan finds no method in `src/` nesting more than one level as Q1 defines it, except where this plan records why (2026-12-05 12:26) — the scan (nikic/php-parser, run outside the suite) found `ActionParser::slotUnitsIn` and `coinTubeCountsIn`, fixed in the DOD-01 commit; then 0 of 305 functions over the rule, no exceptions
+- [x] DOD-02 No test changed its assertions; the whole suite stayed green at every commit (2026-12-05 12:27) — the one planned exception is TST-01, which strengthens the exhaustive search from the number of coins to the exact coins. The tests stayed green at every commit, but PHPStan did not: REF-03 wrote the tables by index, which loses the `list` type, and the error lasted until the fix commit (local runs had used `--quiet`, which hides it). `make qa` runs PHPStan without `--quiet`.
