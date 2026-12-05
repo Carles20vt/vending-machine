@@ -8,7 +8,7 @@ key: VM-4
 ## Status & Timestamps
 
 - **Created:** 2026-12-05 11:40 · **Executed:** 2026-12-05 11:47 · **Verified:** 2026-12-05 12:10
-- **Branch:** feature/VM-4-delivery · **State:** verified · **Verification evidence:** —
+- **Branch:** feature/VM-4-delivery · **State:** verified · **Verification evidence:** CI green on the pull request (`make qa`, `make prod-check`); review PRR-01 to PRR-08 resolved; merged with `--no-ff` (`9f5cf1e`)
 
 ## Revision History
 

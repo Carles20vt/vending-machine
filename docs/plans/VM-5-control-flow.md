@@ -26,6 +26,18 @@ key: VM-5
   - Optional items marked; no extraction of single expressions just to reduce depth; `array_values` where a list is promised (AR-08).
   - Plan approved.
 
+### Revision 2 — 2026-12-05 12:42
+
+- **Requested:** pull request review (APPROVE WITH CHANGES, 0 🛑 · 3 ⚠️ · 4 💡). PRR-01 to PRR-07 accepted; PRR-06 resolved by simplifying instead of reverting, because the version on `main` is not a guard under the agreed rule.
+- **Result:**
+  - The nesting rule says what the scan checks: a guard never adds a level, a `try` whose every `catch` is a single `throw` adds none, a closure is measured on its own. The scan is committed as `tools/control-flow-scan.php` and also checks rules 4 and 5 (PRR-01).
+  - The nine unnamed compound conditions in `src/` have names; a new test pins that a list field stored as an object is unreadable (PRR-02).
+  - The exhaustive search draws amounts the stock can pay, runs 1000 cases and asserts at least 50 ties (PRR-03).
+  - The statements about green commits name the planned red step (PRR-04).
+  - `SERVICE` glued to its first pair is pinned as unrecognised (PRR-05).
+  - `CoinTubes::deposit` decides once that a coin without a tube has no room (PRR-06).
+  - This plan and the VM-4 plan are consistent (PRR-07).
+
 ## Table of Contents
 
 1. Description · 2. Relevant Facts · 3. Implementation Nuances · 4. Plan of Action · 5. Implementation Checklist
@@ -46,12 +58,11 @@ The behaviour stays exactly as spec 0001 describes it; every refactor is covered
 - Candidates found:
   - `ActionParser::commandFor`: a chain of `if … return` choosing the command; `serviceFor`: three `if`s inside a `foreach`.
   - `RunCommand::execute` and `StatusCommand::execute`: the same decision "which exit code for this failure" written twice; `RunCommand`'s loop holds a `try` and three `if`s.
-  - `VendingMachine::service`: two loops with guards, building the new inventory and coin tubes inline.
   - `FewestCoinsChangeMaker::makeChangeFor`: three nested loops with `if`s inside (the dynamic programme).
   - `MessengerBusFactory::messageBus` (a loop inside a loop).
   - `CoinCollection::without` (`if/else` inside a loop), `CoinSet::dispensableCoins` (a filtering loop).
   - Already compliant, refactored only if clearer (optional): `AmountNotation::of`, `VendingMachine::service`, `CoinTubes::deposit` (AR-05, AR-08).
-- `JsonFileVendingMachineRepository::assertMachineCanBeSaved` is three guards that throw; it stays.
+- `JsonFileVendingMachineRepository::assertMachineCanBeSaved` is three guards that throw; it stays guards (its conditions get names in PRR-02).
 - PHP 8.4: `match` compares strictly (`===`) and throws `UnhandledMatchError` on an unhandled value. In `match (true)` an arm that returns `1` (as `preg_match` does) never matches; PHPStan does not report it (AR-06).
 - The change maker already has an exhaustive-search test (VM-1, 300 seeded cases) comparing the number of coins; the tie-break among equally short combinations is pinned by one example only (AR-01).
 
@@ -72,15 +83,15 @@ The behaviour stays exactly as spec 0001 describes it; every refactor is covered
 - **Q1 → accepted, made precise (AR-05, AR-06, AR-08).** The *Control flow* rule:
   1. Guard clauses first (`if (…) { throw …; }`, `?? throw`); they never become `match`.
   2. Choosing a value among cases is a `match`: `match ($value)` for discrete values; `match (true)` for classifications, whose arms are **boolean** expressions evaluated in order, each a named condition (a predicate method or a named variable). No arm exists only for its side effect; `default` only when it is a real case, often `throw`.
-  3. One level of nesting per method. A level is a loop, an `if`/`else`, a `switch`, a `match` arm with a block-like closure, or a `try`. A guard (`if` whose body only throws, returns, `continue`s or `break`s) inside a loop does not add a level; a `catch` that only translates or rethrows does not either. Anything deeper becomes a private method named after what it computes.
+  3. One level of nesting per method. A level is a loop, an `if`/`else`, a `switch` or a `try`. A guard (`if` whose body only throws, returns, `continue`s or `break`s) never adds a level; a `try` whose every `catch` only translates or rethrows does not either; a closure is measured on its own (Revision 2). Anything deeper becomes a private method named after what it computes.
   4. No `else` after `return` or `throw`; no `elseif` chains.
   5. Compound conditions get a name. Single expressions are not extracted just to lower the nesting.
 - **Q2 → accepted.** Reviewed in pull requests; one line in `CLAUDE.md`. DOD-01 is evidenced once by an AST scan run outside the suite (AR-05).
 - **Q3 → accepted, fixed (AR-04).** `$coinMinorUnits = AmountNotation::minorUnitsOf($action)` once, then `match (true)` with `null !== $coinMinorUnits`, `self::isCoinReturn()`, `self::isProductSelection()`, `self::isService()` and `default => throw`. `serviceFor` keeps checking each pair in order (format, then repetition), so the first faulty pair still decides the error; a characterisation test pins it first.
 - **Q4 → changed (AR-03).** `ErrorPresenter::exitCodeFor(VendingMachineException): ?int` — 2 for usage errors, 1 for storage failures, `null` for anything else. Before the loop the commands do `$exitCode = exitCodeFor($failure) ?? throw $failure`, then write the line. Inside the loop refusals are reported and the sequence goes on; only `isStorageFailure()` stops it. A characterisation test first pins that a rethrown failure writes nothing to stderr.
 - **Q5 → changed (AR-02).** `makeChangeFor` loops over coins and calls `fewestCoinsTableWith(coin, previous table)`; that method loops over partial amounts and calls `fewestCoinsToPay(partialAmount, coin, previous table)`, which loops over counts with the named predicate `isShorterOrEquallyShortWithLargerCoins()`. Each method reads only the previous table. Identical results, verified by the extended oracle.
-- **Q6 → accepted, concrete (AR-07).** Refactor commits with `make qa` green; assertions unchanged. Each REF item lists its mutations and the killing test in its commit message.
-- **Q7 → changed (AR-01).** The existing exhaustive-search test compares the exact coins: the brute force picks, among the shortest combinations, the one ADR 0004 prefers (larger coins first). Seeded, amounts up to 2.00, bounded stock, under two seconds.
+- **Q6 → accepted, concrete (AR-07).** Refactor commits with `make qa` green, except the planned red step of REF-02; assertions unchanged. Each REF item lists its mutations and the killing test in its commit message.
+- **Q7 → changed (AR-01).** The existing exhaustive-search test compares the exact coins: the brute force picks, among the shortest combinations, the one ADR 0004 prefers (larger coins first). Seeded, bounded stock, under two seconds. Revision 2: amounts up to what the stock holds plus 0.10, 1000 cases, at least 50 of them with a tie (PRR-03).
 
 ## Plan of Action
 
@@ -123,15 +134,24 @@ The behaviour stays exactly as spec 0001 describes it; every refactor is covered
 - [x] REF-02 `ErrorPresenter::exitCodeFor`, `RunCommand`, `StatusCommand` (Q4) (2026-12-05 12:23)
 - [x] REF-03 `FewestCoinsChangeMaker` (Q5, AR-02) (2026-12-05 12:24)
 - [x] REF-04 `MessengerBusFactory::messageBus`, `CoinCollection::without`, `CoinSet::dispensableCoins` (AR-05, AR-08) (2026-12-05 12:24)
-- [x] REF-05 Optional, only if clearer: `AmountNotation::of`, `VendingMachine::service`, `CoinTubes::deposit` (AR-08) (2026-12-05 12:25) — `service` and `deposit` done; `AmountNotation::of` left as is (one guard, one return)
+- [x] REF-05 Optional, only if clearer: `AmountNotation::of`, `VendingMachine::service`, `CoinTubes::deposit` (AR-08) (2026-12-05 12:25) — `service` and `deposit` done (`deposit` simplified in PRR-06); `AmountNotation::of` left as is (one guard, one return)
 
 ### Documentation (DOC)
 - [x] DOC-01 README (six iterations; the exhaustive-search test mentioned again) and `process.md` updated; VM-4 plan VER-02 marked (2026-12-05 12:27)
+
+### Pull Request Review Items (PRR)
+- [x] PRR-01 The nesting rule matches the committed scan (2026-12-05 12:42)
+- [x] PRR-02 Every compound condition in `src/` has a name (2026-12-05 12:42)
+- [x] PRR-03 The exhaustive search asserts its ties (2026-12-05 12:42)
+- [x] PRR-04 Green-commit statements name the red step (2026-12-05 12:42)
+- [x] PRR-05 `SERVICE` boundary pinned (2026-12-05 12:42)
+- [x] PRR-06 `CoinTubes::deposit` decides once (2026-12-05 12:42)
+- [x] PRR-07 Plan inconsistencies fixed (2026-12-05 12:42)
 
 ### Verification & Closure (VER)
 - [ ] VER-01 `make qa` and `make prod-check` green in CI on the pull request
 - [ ] VER-02 Pull request review resolved and merged with `--no-ff`
 
 ### Definition of Done (DOD)
-- [x] DOD-01 An AST scan finds no method in `src/` nesting more than one level as Q1 defines it, except where this plan records why (2026-12-05 12:26) — the scan (nikic/php-parser, run outside the suite) found `ActionParser::slotUnitsIn` and `coinTubeCountsIn`, fixed in the DOD-01 commit; then 0 of 305 functions over the rule, no exceptions
-- [x] DOD-02 No test changed its assertions; the whole suite stayed green at every commit (2026-12-05 12:27) — the one planned exception is TST-01, which strengthens the exhaustive search from the number of coins to the exact coins. The tests stayed green at every commit, but PHPStan did not: REF-03 wrote the tables by index, which loses the `list` type, and the error lasted until the fix commit (local runs had used `--quiet`, which hides it). `make qa` runs PHPStan without `--quiet`.
+- [x] DOD-01 An AST scan finds no method in `src/` nesting more than one level as Q1 defines it, except where this plan records why (2026-12-05 12:26) — the first, uncommitted scan found `ActionParser::slotUnitsIn` and `coinTubeCountsIn`, fixed in the DOD-01 commit. Since PRR-01 the scan is `php tools/control-flow-scan.php` (nesting, `else`, unnamed compound conditions); after PRR-02 it reports 314 functions and closures in `src/`, 0 breaches, no exceptions
+- [x] DOD-02 No test changed its assertions; the whole suite stayed green at every commit (2026-12-05 12:27) — the one planned exception is TST-01, which strengthens the exhaustive search from the number of coins to the exact coins (and PRR-03, which strengthens it again). The tests stayed green at every commit except `fc5b24b`, the planned red step of REF-02. PHPStan did not: REF-03 wrote the tables by index, which loses the `list` type, and the error lasted until the fix commit (local runs had used `--quiet`, which hides it). `make qa` runs PHPStan without `--quiet`.
