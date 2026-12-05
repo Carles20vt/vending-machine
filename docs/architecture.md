@@ -111,7 +111,7 @@ Every `bin/vending` call is a new process, and two can change the same machine a
 | Change | Where it goes | What stays untouched |
 |---|---|---|
 | HTTP API | a new adapter in `Presentation/Http`, dispatching the same commands and translating the same error codes (409 for a conflict, 422 for a refusal) | the Core |
-| PostgreSQL | `VENDING_DATABASE_URL=pgsql://…` and `pdo_pgsql` in the image; schema changes through Doctrine Migrations | the Core, the adapter's SQL |
+| PostgreSQL | `VENDING_DATABASE_URL=pdo-pgsql://…` and `pdo_pgsql` in the image; a `lock_timeout` in place of SQLite's busy timeout; schema changes through Doctrine Migrations | the Core, the adapter's SQL |
 | Reliable dispensing | store events with the machine (transactional outbox) and dispense from the outbox with retries | the aggregate, the events |
 | Asynchronous subscribers | a Messenger transport behind `EventBus` | the subscribers |
 | Retry on conflict | a command-bus middleware that reruns load–command–save a bounded number of times | the handlers |

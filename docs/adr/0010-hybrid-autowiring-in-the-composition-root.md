@@ -29,7 +29,7 @@ Two constraints stay. The Core uses no vendor code (ADR 0001), so Messenger's `#
 - `load()` also aliases any interface with a single implementation in the loaded set. `Dispenser → ConsoleDispenser` would exist without the explicit line (a mutation that drops it changes nothing); it stays, so the port wiring reads in one place.
 - Classes that are not services (commands, exceptions) are registered by `load()` and removed at compile time, because nothing uses them; autowiring errors on them are removed with them.
 - Building the container costs a few more milliseconds than the explicit version (about 13 ms against 8 ms, measured in the architecture review). A dumped, cached container is still the next step if start-up time matters.
-- The proof is unchanged behaviour: the console, process smoke and acceptance suites, Deptrac, and `make prod-check` on both stores. Mutations that drop a public entry point, a scalar argument, the `ChangeMaker` alias or the presets fail 16 tests each.
+- The proof is unchanged behaviour: the console, process smoke and acceptance suites, Deptrac, and `make prod-check` on both stores. Mutations that drop a public entry point, the database URL argument, the `ChangeMaker` alias or the presets each fail 14 to 16 PHPUnit tests.
 
 ## Alternatives considered
 
