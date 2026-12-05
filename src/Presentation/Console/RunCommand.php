@@ -27,9 +27,6 @@ use Symfony\Component\Console\Output\OutputInterface;
  */
 final class RunCommand extends Command
 {
-    public const int STORAGE_FAILURE = 1;
-    public const int USAGE_ERROR = 2;
-
     public function __construct(
         private readonly MachineOnFirstUse $machineOnFirstUse,
         private readonly ActionParser $actionParser,
@@ -56,36 +53,48 @@ final class RunCommand extends Command
         try {
             $tokens = $this->tokensOf($this->sequenceFrom($input));
             $this->machineOnFirstUse->ensureInstalled($machineId);
-        } catch (CannotRunSequence|CannotUseMachine $usageError) {
-            $errorOutput->writeln($this->errorPresenter->lineFor($usageError));
-
-            return self::USAGE_ERROR;
         } catch (VendingMachineException $failure) {
-            if (!$this->errorPresenter->isStorageFailure($failure)) {
-                throw $failure;
-            }
+            $exitCode = $this->errorPresenter->exitCodeFor($failure) ?? throw $failure;
             $errorOutput->writeln($this->errorPresenter->lineFor($failure));
 
-            return self::STORAGE_FAILURE;
+            return $exitCode;
         }
 
         foreach ($tokens as $token) {
-            $refusal = null;
-            try {
-                $this->runAction($token, $machineId);
-            } catch (VendingMachineException $refusal) {
-                $errorOutput->writeln($this->errorPresenter->lineFor($refusal));
-            }
-            $response = $this->dispenser->takeResponse();
-            if (null !== $response) {
-                $output->writeln($response);
-            }
-            if (null !== $refusal && $this->errorPresenter->isStorageFailure($refusal)) {
-                return self::STORAGE_FAILURE;
+            $refusal = $this->runToken($token, $machineId, $errorOutput);
+            $this->writeResponseTo($output);
+            $stopsTheSequence = null !== $refusal && $this->errorPresenter->isStorageFailure($refusal);
+            if ($stopsTheSequence) {
+                return ErrorPresenter::STORAGE_FAILURE;
             }
         }
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Runs one action and reports its refusal, if any, so the sequence can go on.
+     */
+    private function runToken(string $token, string $machineId, OutputInterface $errorOutput): ?VendingMachineException
+    {
+        try {
+            $this->runAction($token, $machineId);
+
+            return null;
+        } catch (VendingMachineException $refusal) {
+            $errorOutput->writeln($this->errorPresenter->lineFor($refusal));
+
+            return $refusal;
+        }
+    }
+
+    private function writeResponseTo(OutputInterface $output): void
+    {
+        $response = $this->dispenser->takeResponse();
+        if (null === $response) {
+            return;
+        }
+        $output->writeln($response);
     }
 
     /**
@@ -97,12 +106,19 @@ final class RunCommand extends Command
         try {
             $this->commandBus->dispatch($command);
         } catch (VendingMachineException $refusal) {
-            if ($command instanceof InsertCoin && $command->coinMinorUnits > 0) {
-                $this->dispenser->dispenseCoins(Coin::ofMinorUnits($command->coinMinorUnits));
-            }
+            $this->giveBackIfACoin($command);
 
             throw $refusal;
         }
+    }
+
+    private function giveBackIfACoin(object $command): void
+    {
+        $isARealCoin = $command instanceof InsertCoin && $command->coinMinorUnits > 0;
+        if (!$isARealCoin) {
+            return;
+        }
+        $this->dispenser->dispenseCoins(Coin::ofMinorUnits($command->coinMinorUnits));
     }
 
     private function sequenceFrom(InputInterface $input): string

@@ -12,11 +12,29 @@ use App\Core\Component\Vending\Domain\Exception\VendingMachineException;
  */
 final class ErrorPresenter
 {
+    public const int STORAGE_FAILURE = 1;
+    public const int USAGE_ERROR = 2;
+
     private const array STORAGE_FAILURES = ['STORED_STATE_IS_UNREADABLE', 'STORAGE_IS_UNAVAILABLE'];
+    private const array USAGE_ERRORS = ['MACHINE_HAS_NO_PRESET', 'SEQUENCE_IS_EMPTY'];
 
     public function lineFor(VendingMachineException $refusal): string
     {
         return sprintf('! %s [%s]', $refusal->getMessage(), $refusal->errorCode());
+    }
+
+    /**
+     * The exit code of a failure before the sequence runs, or null when the
+     * failure is not the user's or the storage's: an invalid preset, which the
+     * command rethrows.
+     */
+    public function exitCodeFor(VendingMachineException $failure): ?int
+    {
+        return match (true) {
+            $this->isUsageError($failure) => self::USAGE_ERROR,
+            $this->isStorageFailure($failure) => self::STORAGE_FAILURE,
+            default => null,
+        };
     }
 
     /**
@@ -25,5 +43,10 @@ final class ErrorPresenter
     public function isStorageFailure(VendingMachineException $refusal): bool
     {
         return in_array($refusal->errorCode(), self::STORAGE_FAILURES, true);
+    }
+
+    private function isUsageError(VendingMachineException $failure): bool
+    {
+        return in_array($failure->errorCode(), self::USAGE_ERRORS, true);
     }
 }
