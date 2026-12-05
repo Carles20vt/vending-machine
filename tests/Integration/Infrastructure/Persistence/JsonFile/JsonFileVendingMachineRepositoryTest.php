@@ -84,7 +84,7 @@ final class JsonFileVendingMachineRepositoryTest extends VendingMachineRepositor
         $processes = [];
         for ($process = 0; $process < 2; ++$process) {
             $processes[] = proc_open(
-                [PHP_BINARY, __DIR__ . '/insert-coins-concurrently.php', $this->stateDirectory, (string) $coinsPerProcess],
+                [PHP_BINARY, dirname(__DIR__) . '/insert-coins-concurrently.php', 'json', $this->stateDirectory, (string) $coinsPerProcess],
                 [],
                 $pipes,
             );
