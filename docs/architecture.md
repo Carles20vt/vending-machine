@@ -21,7 +21,7 @@ flowchart LR
             dom["Domain: VendingMachine aggregate, value objects,<br/>change maker, events, exceptions, repository interface"]
         end
         port["Port: CommandBus, QueryBus, EventBus,<br/>Command and Query markers"]
-        sk["SharedKernel: AggregateRoot, DomainEvent"]
+        sk["SharedKernel: AggregateRoot, DomainEvent,<br/>Specification"]
     end
     subgraph Infrastructure["Infrastructure (driven adapters)"]
         bus["Messenger buses"]
@@ -50,6 +50,7 @@ The folders follow the Explicit Architecture reference layout (`Core/Component/<
 | Value objects | `Domain/{Money,Coin,Product,Cash}` | `Money`, `Coin`, `Slot`, `CoinTubes` |
 | Domain service | `Domain/Change` | `ChangeMaker` / `FewestCoinsChangeMaker` |
 | Domain rule shared by adapters | `Domain/Machine` | `SaveRefusal` (the version rule of every repository) |
+| Specification | base in `Core/SharedKernel/Specification`, rules in the component's Domain | `SlotIsSoldOut`: refuses the sale and selects what is in stock for the status ([ADR 0011](adr/0011-specification-objects-for-rules-that-both-validate-and-select.md)) |
 | Domain events, named refusals | `Domain/Event`, `Domain/Exception` | `ProductVended`, `CannotSellProduct` |
 | Ports | `Core/Port` (buses), `Application/Port` (`Dispenser`), `Domain/Machine` (`VendingMachineRepository`) | The repository interface lives beside the aggregate it stores (ADR 0001). |
 | Driven adapters | `Infrastructure/<tool>/<vendor>` | `Persistence/Dbal`, `Bus/Messenger` |
@@ -102,6 +103,7 @@ A refusal at any step is a named exception ([ADR 0002](adr/0002-named-exceptions
 | `VendingMachine` | aggregate root | Inventory, coin tubes, cash box, inserted coins, maximum balance, version. Every rule of the spec that involves several of them lives here. |
 | `Money`, `Coin`, `CoinSet`, `Denomination` | value objects | Integer minor units ([ADR 0003](adr/0003-money-and-configurable-coin-sets.md)); the coin set says which coins are accepted and which can be given as change. |
 | `Slot`, `Inventory`, `Selector`, `Product` | value objects | Stock with a capacity per slot (BR-17). |
+| `SlotIsSoldOut` | specification | A slot with no units cannot sell (BR-08). The sale refuses with it; the status marks sold-out rows and lists what is in stock with its negation ([ADR 0011](adr/0011-specification-objects-for-rules-that-both-validate-and-select.md)). |
 | `CoinTube`, `CoinTubes`, `CashBox`, `CoinCollection` | value objects | Change comes only from the tubes and the inserted coins, never from the cash box (BR-11, AC-20). |
 | `ChangeMaker` / `FewestCoinsChangeMaker` | domain service | Fewest coins over bounded stock by dynamic programming; greedy fails on cases such as AC-07 ([ADR 0004](adr/0004-change-calculation-over-bounded-stock.md)). |
 | `CoinInserted`, `CoinsReturned`, `ProductVended`, `MachineServiced` | domain events | What happened. The last three drive the `Dispenser`, in dispensing order; `CoinInserted` has no subscriber yet. |
