@@ -9,7 +9,7 @@ export HOST_GID := $(shell id -g)
 
 .DEFAULT_GOAL := help
 
-.PHONY: help build install composer-check test test-unit test-integration test-acceptance coverage stan cs cs-fix arch qa hooks
+.PHONY: help build install composer-check test test-unit test-integration test-acceptance coverage stan cs cs-fix arch qa hooks reset
 
 help: ## Show the available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -51,6 +51,9 @@ arch: ## Check the architecture dependency rules (Deptrac)
 	$(RUN) vendor/bin/deptrac analyse --no-progress --fail-on-uncovered
 
 qa: composer-check cs stan arch test ## Run every quality gate
+
+reset: ## Delete the stored machines; each one is installed again from its preset on first use
+	rm -rf var/state
 
 hooks: ## Install the git hooks (coding style and lint before each commit)
 	git config core.hooksPath .githooks

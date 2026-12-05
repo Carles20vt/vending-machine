@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 $finder = new PhpCsFixer\Finder()
     ->in([__DIR__ . '/src', __DIR__ . '/tests', __DIR__ . '/config'])
-    ->append([__FILE__, __DIR__ . '/behat.dist.php']);
+    ->append([__FILE__, __DIR__ . '/behat.dist.php', __DIR__ . '/bin/vending']);
 
 return new PhpCsFixer\Config()
     ->setRiskyAllowed(true)
