@@ -7,7 +7,6 @@ namespace App\Core\Component\Vending\Domain\Machine;
 use App\Core\Component\Vending\Domain\Coin\Coin;
 use App\Core\Component\Vending\Domain\Exception\CannotServiceMachine;
 use App\Core\Component\Vending\Domain\Product\Selector;
-use Generator;
 
 /**
  * What a service sets: the units of some slots and the coins of some tubes.
@@ -53,22 +52,18 @@ final readonly class ServiceInstructions
     }
 
     /**
-     * @return Generator<Selector, int<0, max>>
+     * @return list<array{Selector, int<0, max>}> each slot to set, with its units
      */
-    public function unitsBySelector(): Generator
+    public function slotSettings(): array
     {
-        foreach ($this->unitsBySelectorCode as [$selector, $units]) {
-            yield $selector => $units;
-        }
+        return array_values($this->unitsBySelectorCode);
     }
 
     /**
-     * @return Generator<Coin, int<0, max>>
+     * @return list<array{Coin, int<0, max>}> each coin tube to set, with its count
      */
-    public function coinCountsByCoin(): Generator
+    public function coinTubeSettings(): array
     {
-        foreach ($this->coinCountsByMinorUnits as [$coin, $count]) {
-            yield $coin => $count;
-        }
+        return array_values($this->coinCountsByMinorUnits);
     }
 }

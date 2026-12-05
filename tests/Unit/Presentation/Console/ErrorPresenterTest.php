@@ -11,6 +11,7 @@ use App\Core\Component\Vending\Domain\Exception\CannotSellProduct;
 use App\Core\Component\Vending\Domain\Exception\VendingMachineException;
 use App\Core\Component\Vending\Domain\Machine\MachineId;
 use App\Core\Component\Vending\Domain\Product\Selector;
+use App\Presentation\Console\CannotChooseStorage;
 use App\Presentation\Console\CannotRunSequence;
 use App\Presentation\Console\CannotUseMachine;
 use App\Presentation\Console\ErrorPresenter;
@@ -47,6 +48,8 @@ final class ErrorPresenterTest extends TestCase
 
         yield 'an empty sequence' => [CannotRunSequence::becauseSequenceIsEmpty(), 2];
         yield 'a machine without a preset' => [CannotUseMachine::becauseItHasNoPreset('unknown'), 2];
+        yield 'an unknown storage' => [CannotChooseStorage::becauseItIsUnknown('mysql'), 2];
+        yield 'a storage unavailable on load' => [CannotLoadMachine::becauseStorageIsUnavailable($machineId, 'locked'), 1];
         yield 'an unreadable state' => [CannotLoadMachine::becauseStoredStateIsUnreadable($machineId, 'corrupt'), 1];
         yield 'an unavailable storage' => [CannotSaveMachine::becauseStorageIsUnavailable($machineId, 'read-only'), 1];
         yield 'an invalid preset, which the command rethrows' => [CannotInstallMachine::becauseMaximumBalanceIsNotPositive(), null];

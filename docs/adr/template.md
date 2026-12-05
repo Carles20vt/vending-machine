@@ -1,6 +1,7 @@
 # ADR NNNN — <title>
 
 - **Status:** proposed | accepted | superseded by ADR NNNN | accepted; decision N superseded by ADR NNNN | accepted; supersedes decision N of ADR NNNN
+  (one `decision N superseded by ADR NNNN` clause per superseded decision, separated by `;`)
 - **Date:** YYYY-MM-DD
 
 ## Context

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Core\Component\Vending\Domain\Machine;
 
 use App\Core\Component\Vending\Domain\Cash\CashBox;
+use App\Core\Component\Vending\Domain\Cash\CoinTubes;
 use App\Core\Component\Vending\Domain\Coin\Coin;
 use App\Core\Component\Vending\Domain\Event\CoinInserted;
 use App\Core\Component\Vending\Domain\Exception\CannotInsertCoin;
@@ -129,7 +130,7 @@ final class VendingMachineInstallTest extends TestCase
         }
     }
 
-    private function install(\App\Core\Component\Vending\Domain\Cash\CoinTubes $coinTubes, ?Money $maximumBalance = null): VendingMachine
+    private function install(CoinTubes $coinTubes, ?Money $maximumBalance = null): VendingMachine
     {
         return VendingMachine::install(
             MachineId::fromString('machine-1'),

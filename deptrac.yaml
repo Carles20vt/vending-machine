@@ -36,7 +36,7 @@ deptrac:
     - name: Vendor
       collectors:
         - type: classLike
-          value: ^(Symfony|Psr|Predis)\\.*
+          value: ^(Symfony|Psr|Predis|Doctrine)\\.*
   ruleset:
     SharedKernel: ~
     Domain:

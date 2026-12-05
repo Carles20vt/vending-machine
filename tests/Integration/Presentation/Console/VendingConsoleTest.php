@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Presentation\Console;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Application;
@@ -43,6 +44,17 @@ final class VendingConsoleTest extends TestCase
         self::assertSame(0, $exitCode);
         self::assertSame("-> WATER, 0.25, 0.10\n", $tester->getDisplay());
         self::assertSame("! The input \"FOO\" is not recognised. [TOKEN_IS_NOT_RECOGNISED]\n", $tester->getErrorOutput());
+    }
+
+    public function test_a_coin_of_no_value_is_rejected_and_nothing_is_given_back(): void
+    {
+        $tester = $this->tester();
+
+        $exitCode = $tester->run(['command' => 'run', 'sequence' => '0'], ['capture_stderr_separately' => true]);
+
+        self::assertSame(0, $exitCode);
+        self::assertSame('', $tester->getDisplay());
+        self::assertSame("! A coin must have a positive value, got 0 minor units. [COIN_VALUE_IS_NOT_POSITIVE]\n", $tester->getErrorOutput());
     }
 
     public function test_it_reads_the_sequence_from_standard_input_when_no_argument_is_given(): void
@@ -93,8 +105,8 @@ final class VendingConsoleTest extends TestCase
     {
         mkdir($this->stateDirectory);
         file_put_contents($this->stateDirectory . '/default.json', '{not json');
-        $run = $this->tester();
-        $status = $this->tester();
+        $run = $this->tester('json');
+        $status = $this->tester('json');
 
         self::assertSame(1, $run->run(['command' => 'run', 'sequence' => '1'], ['capture_stderr_separately' => true]));
         self::assertSame(1, $status->run(['command' => 'status'], ['capture_stderr_separately' => true]));
@@ -134,11 +146,57 @@ final class VendingConsoleTest extends TestCase
         self::assertStringContainsString('Cash box: none', $tester->getDisplay());
     }
 
-    private function tester(): ApplicationTester
+    public function test_the_database_storage_keeps_an_sqlite_file_in_the_state_directory(): void
     {
-        /** @var callable(string): Application $applicationFor */
+        $this->tester()->run(['command' => 'run', 'sequence' => '1']);
+
+        self::assertFileExists($this->stateDirectory . '/vending.sqlite');
+        self::assertFileDoesNotExist($this->stateDirectory . '/default.json');
+        self::assertStringContainsString('Balance 1 of 5', $this->statusDisplay());
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function storesAndTheirFiles(): iterable
+    {
+        yield 'database' => ['database', 'vending.sqlite'];
+        yield 'json' => ['json', 'default.json'];
+    }
+
+    #[DataProvider('storesAndTheirFiles')]
+    public function test_a_state_directory_whose_name_has_url_and_parameter_characters_is_used_as_named(string $storage, string $file): void
+    {
+        $this->stateDirectory .= '-a#b?c%41d%e';
+
+        self::assertSame(0, $this->tester($storage)->run(['command' => 'run', 'sequence' => '1']));
+
+        self::assertFileExists($this->stateDirectory . '/' . $file);
+        self::assertStringContainsString('Balance 1 of 5', $this->statusDisplay($storage));
+    }
+
+    public function test_the_json_storage_keeps_one_file_per_machine(): void
+    {
+        $this->tester('json')->run(['command' => 'run', 'sequence' => '1']);
+
+        self::assertFileExists($this->stateDirectory . '/default.json');
+        self::assertFileDoesNotExist($this->stateDirectory . '/vending.sqlite');
+        self::assertStringContainsString('Balance 1 of 5', $this->statusDisplay('json'));
+    }
+
+    private function statusDisplay(string $storage = 'database'): string
+    {
+        $tester = $this->tester($storage);
+        $tester->run(['command' => 'status']);
+
+        return $tester->getDisplay();
+    }
+
+    private function tester(string $storage = 'database'): ApplicationTester
+    {
+        /** @var callable(string, string, ?string): Application $applicationFor */
         $applicationFor = require dirname(__DIR__, 4) . '/config/application.php';
-        $application = $applicationFor($this->stateDirectory);
+        $application = $applicationFor($this->stateDirectory, $storage, null);
         $application->setAutoExit(false);
 
         return new ApplicationTester($application);

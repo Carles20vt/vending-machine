@@ -52,19 +52,57 @@ final class VendingProcessSmokeTest extends TestCase
         self::assertSame('', $errorOutput);
     }
 
+    public function test_without_a_storage_the_machine_is_stored_in_a_database(): void
+    {
+        [$exitCode, , $errorOutput] = $this->vending(['run', '1'], ['VENDING_STORAGE' => '']);
+
+        self::assertSame(0, $exitCode, $errorOutput);
+        self::assertFileExists($this->stateDirectory . '/vending.sqlite');
+        self::assertFileDoesNotExist($this->stateDirectory . '/default.json');
+    }
+
+    public function test_an_unknown_storage_is_a_usage_error(): void
+    {
+        [$exitCode, $standardOutput, $errorOutput] = $this->vending(['run', '1'], ['VENDING_STORAGE' => 'mysql']);
+
+        self::assertSame(2, $exitCode);
+        self::assertSame('', $standardOutput);
+        self::assertSame("! There is no storage \"mysql\"; use \"database\" or \"json\". [STORAGE_IS_UNKNOWN]\n", $errorOutput);
+    }
+
+    public function test_the_database_url_says_where_the_database_is(): void
+    {
+        $databaseFile = $this->stateDirectory . '/elsewhere.sqlite';
+
+        [$exitCode, , $errorOutput] = $this->vending(['run', '1'], ['VENDING_STORAGE' => 'database', 'VENDING_DATABASE_URL' => 'pdo-sqlite:///' . $databaseFile]);
+
+        self::assertSame(0, $exitCode, $errorOutput);
+        self::assertFileExists($databaseFile);
+        self::assertFileDoesNotExist($this->stateDirectory . '/vending.sqlite');
+    }
+
     /**
-     * @param list<string> $arguments
+     * The storage the suite runs with (`VENDING_STORAGE=json vendor/bin/phpunit`)
+     * reaches the process too, unless a test sets its own.
+     *
+     * @param list<string>          $arguments
+     * @param array<string, string> $environment
      *
      * @return array{int, string, string}
      */
-    private function vending(array $arguments): array
+    private function vending(array $arguments, array $environment = []): array
     {
+        $storage = getenv('VENDING_STORAGE');
         $process = proc_open(
             [PHP_BINARY, dirname(__DIR__, 4) . '/bin/vending', ...$arguments],
             [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
             $pipes,
             null,
-            ['VENDING_STATE_DIR' => $this->stateDirectory, 'PATH' => (string) getenv('PATH')],
+            $environment + [
+                'VENDING_STATE_DIR' => $this->stateDirectory,
+                'VENDING_STORAGE' => false === $storage ? '' : $storage,
+                'PATH' => (string) getenv('PATH'),
+            ],
         );
         self::assertIsResource($process);
         fclose($pipes[0]);

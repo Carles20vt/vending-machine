@@ -3,16 +3,28 @@
 
 declare(strict_types=1);
 
+use App\Presentation\Console\CannotChooseStorage;
+use App\Presentation\Console\ErrorPresenter;
 use Symfony\Component\Console\Application;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
-$stateDirectory = getenv('VENDING_STATE_DIR');
-if (false === $stateDirectory || '' === $stateDirectory) {
-    $stateDirectory = dirname(__DIR__) . '/var/state';
-}
+$setting = static function (string $name): ?string {
+    $value = getenv($name);
 
-/** @var callable(string): Application $applicationFor */
+    return false === $value || '' === $value ? null : $value;
+};
+$stateDirectory = $setting('VENDING_STATE_DIR') ?? dirname(__DIR__) . '/var/state';
+
+/** @var callable(string, string, ?string): Application $applicationFor */
 $applicationFor = require dirname(__DIR__) . '/config/application.php';
 
-exit($applicationFor($stateDirectory)->run());
+try {
+    $application = $applicationFor($stateDirectory, $setting('VENDING_STORAGE') ?? 'database', $setting('VENDING_DATABASE_URL'));
+} catch (CannotChooseStorage $usageError) {
+    fwrite(STDERR, new ErrorPresenter()->lineFor($usageError) . PHP_EOL);
+
+    exit(ErrorPresenter::USAGE_ERROR);
+}
+
+exit($application->run());

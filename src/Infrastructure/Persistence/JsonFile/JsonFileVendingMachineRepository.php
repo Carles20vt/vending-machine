@@ -9,8 +9,10 @@ use App\Core\Component\Vending\Domain\Exception\CannotLoadMachine;
 use App\Core\Component\Vending\Domain\Exception\CannotSaveMachine;
 use App\Core\Component\Vending\Domain\Exception\VendingMachineException;
 use App\Core\Component\Vending\Domain\Machine\MachineId;
+use App\Core\Component\Vending\Domain\Machine\SaveRefusal;
 use App\Core\Component\Vending\Domain\Machine\VendingMachine;
 use App\Core\Component\Vending\Domain\Machine\VendingMachineRepository;
+use App\Infrastructure\Persistence\MachineStateDocument;
 use JsonException;
 use UnexpectedValueException;
 
@@ -80,31 +82,30 @@ final readonly class JsonFileVendingMachineRepository implements VendingMachineR
     /**
      * The same rules as every repository (VendingMachineRepository): version 0
      * is a new machine, any other must match the stored version.
+     *
+     * @throws CannotFindMachine|CannotLoadMachine|CannotSaveMachine
      */
     private function assertMachineCanBeSaved(VendingMachine $machine): void
     {
         $storedVersion = is_file($this->stateFileOf($machine->id())) ? $this->get($machine->id())->version() : null;
-        $isNewButAlreadyStored = 0 === $machine->version() && null !== $storedVersion;
-        $isKnownButMissing = 0 !== $machine->version() && null === $storedVersion;
-        $wasModifiedSinceLoaded = null !== $storedVersion && $storedVersion !== $machine->version();
-        if ($isNewButAlreadyStored) {
-            throw CannotSaveMachine::becauseItAlreadyExists($machine->id());
-        }
-        if ($isKnownButMissing) {
-            throw CannotFindMachine::becauseItDoesNotExist($machine->id());
-        }
-        if ($wasModifiedSinceLoaded) {
-            throw CannotSaveMachine::becauseItWasModifiedConcurrently($machine->id(), $machine->version(), $storedVersion);
+        $refusal = SaveRefusal::for($machine, $storedVersion);
+        if (null !== $refusal) {
+            throw $refusal;
         }
     }
 
     /**
+     * Called under the exclusive lock, so one writer at a time owns the
+     * temporary file and a fixed name is enough.
+     *
      * @param array<string, mixed> $document
+     *
+     * @throws CannotSaveMachine
      */
     private function writeAtomically(MachineId $machineId, array $document): void
     {
-        $temporaryFile = $this->stateFileOf($machineId) . '.' . bin2hex(random_bytes(4)) . '.tmp';
-        $json = json_encode($document, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
+        $temporaryFile = $this->stateFileOf($machineId) . '.tmp';
+        $json = self::encoded($machineId, $document);
         error_clear_last();
         if (false === @file_put_contents($temporaryFile, $json . "\n")) {
             $reason = self::becauseOfLastError('the state cannot be written');
@@ -120,6 +121,23 @@ final readonly class JsonFileVendingMachineRepository implements VendingMachineR
         }
     }
 
+    /**
+     * @param array<string, mixed> $document
+     *
+     * @throws CannotSaveMachine
+     */
+    private static function encoded(MachineId $machineId, array $document): string
+    {
+        try {
+            return json_encode($document, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
+        } catch (JsonException $problem) {
+            throw CannotSaveMachine::becauseStorageIsUnavailable($machineId, 'the state cannot be encoded: ' . $problem->getMessage());
+        }
+    }
+
+    /**
+     * @throws CannotSaveMachine
+     */
     private function ensureStateDirectoryExists(MachineId $machineId): void
     {
         error_clear_last();

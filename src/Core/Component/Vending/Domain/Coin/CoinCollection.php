@@ -79,13 +79,10 @@ final readonly class CoinCollection
 
     public function contains(self $other): bool
     {
-        foreach ($other->countsByMinorUnits as $minorUnits => $count) {
-            if (($this->countsByMinorUnits[$minorUnits] ?? 0) < $count) {
-                return false;
-            }
-        }
-
-        return true;
+        return array_all(
+            $other->countsByMinorUnits,
+            fn(int $count, int $minorUnits): bool => ($this->countsByMinorUnits[$minorUnits] ?? 0) >= $count,
+        );
     }
 
     /**

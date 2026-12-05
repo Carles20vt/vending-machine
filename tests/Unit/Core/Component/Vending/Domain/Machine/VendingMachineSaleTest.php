@@ -102,11 +102,11 @@ final class VendingMachineSaleTest extends TestCase
 
         $this->buy($machine, 'WATER');
 
-        $events = $machine->pullDomainEvents();
-        self::assertInstanceOf(ProductVended::class, $events[0]);
+        $sale = $machine->pullDomainEvents()[0];
+        self::assertInstanceOf(ProductVended::class, $sale);
         self::assertSame(
             [25, 25, 25, 25, 25, 10],
-            array_map(static fn(Coin $coin): int => $coin->minorUnits(), $events[0]->change->inDescendingValue()),
+            array_map(static fn(Coin $coin): int => $coin->minorUnits(), $sale->change->inDescendingValue()),
         );
     }
 

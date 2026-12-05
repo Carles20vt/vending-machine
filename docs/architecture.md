@@ -10,7 +10,7 @@ The code follows Explicit Architecture ([ADR 0001](adr/0001-explicit-architectur
 flowchart LR
     subgraph Root["Composition root (bin/, config/)"]
         bin["bin/vending"]
-        cfg["config/services.php<br/>config/machines.php"]
+        cfg["config/services.php (hybrid autowiring)<br/>config/machines.php"]
     end
     subgraph Presentation["Presentation (driving adapters)"]
         console["Console: RunCommand, StatusCommand,<br/>ActionParser, ConsoleDispenser, ErrorPresenter"]
@@ -25,7 +25,7 @@ flowchart LR
     end
     subgraph Infrastructure["Infrastructure (driven adapters)"]
         bus["Messenger buses"]
-        repo["JSON file / in-memory repository"]
+        repo["DBAL (default) / JSON file / in-memory repository"]
     end
 
     bin --> cfg
@@ -48,7 +48,7 @@ sequenceDiagram
     participant Parser as ActionParser
     participant CB as CommandBus
     participant H as SelectProductHandler
-    participant Repo as JsonFileVendingMachineRepository
+    participant Repo as DbalVendingMachineRepository
     participant VM as VendingMachine
     participant EB as EventBus
     participant Sub as DispenseWhatLeavesTheMachine
@@ -64,7 +64,7 @@ sequenceDiagram
     Note over VM: validate everything, then mutate:<br/>stock, funds, exact change (BR-08..BR-15)
     H->>VM: pullDomainEvents()
     H->>Repo: save(machine)
-    Note over Repo: flock(id.lock) → version still n?<br/>write temp file → rename → version n+1
+    Note over Repo: UPDATE … SET version = n+1<br/>WHERE id = ? AND version = n<br/>(no row changed → SaveRefusal)
     H->>EB: publish(ProductVended)
     EB->>Sub: onProductVended
     Sub->>Tray: dispenseProduct, dispenseCoins (BR-15)
@@ -84,27 +84,34 @@ A refusal at any step is a named exception ([ADR 0002](adr/0002-named-exceptions
 | `CoinTube`, `CoinTubes`, `CashBox`, `CoinCollection` | value objects | Change comes only from the tubes and the inserted coins, never from the cash box (BR-11, AC-20). |
 | `ChangeMaker` / `FewestCoinsChangeMaker` | domain service | Fewest coins over bounded stock by dynamic programming; greedy fails on cases such as AC-07 ([ADR 0004](adr/0004-change-calculation-over-bounded-stock.md)). |
 | `CoinInserted`, `CoinsReturned`, `ProductVended`, `MachineServiced` | domain events | What happened. The last three drive the `Dispenser`, in dispensing order; `CoinInserted` has no subscriber yet. |
-| `VendingMachineRepository` | domain interface | Owns the version: new at 0, conflict when the stored version moved on (BR-22). |
+| `VendingMachineRepository`, `SaveRefusal` | domain interface and its rule | Owns the version: new at 0, conflict when the stored version moved on (BR-22). `SaveRefusal` writes that rule once for every adapter. |
 
 ## Ports and adapters
 
 | Port (Core) | Adapter | Notes |
 |---|---|---|
 | `CommandBus`, `QueryBus`, `EventBus` | `MessengerCommandBus`, `MessengerQueryBus`, `MessengerEventBus` | Synchronous; unwrap Messenger's exception so callers see the domain's own. Each bus takes only its own messages: `Command`, `Query<TResult>`, `DomainEvent` ([ADR 0008](adr/0008-commands-are-typed-by-a-marker-interface.md)). |
-| `VendingMachineRepository` | `JsonFileVendingMachineRepository`, `InMemoryVendingMachineRepository` | One contract test runs against both. |
+| `VendingMachineRepository` | `DbalVendingMachineRepository` (default), `JsonFileVendingMachineRepository`, `InMemoryVendingMachineRepository` | `VENDING_STORAGE` chooses `database` or `json` ([ADR 0009](adr/0009-relational-store-through-doctrine-dbal-is-the-default.md)). One contract test runs against all three. |
 | `Dispenser` | `ConsoleDispenser` | A tray emptied after each token into one `->` line. |
 | — (driving side) | `RunCommand`, `StatusCommand` | The console is the only driving adapter today. |
 
 ## Concurrency
 
-Every `bin/vending` call is a new process, and two can change the same machine at once. The repository makes optimistic concurrency safe with an exclusive lock on a separate `<id>.lock` file around "read the version, compare, write" ([ADR 0007](adr/0007-console-adapter-and-json-file-persistence.md)). The write goes to a temporary file that is renamed over the state, so readers never see half a state. A conflict refuses the action (the coin is given back, nothing is dispensed) instead of losing an update; a two-process test proves it, and fails without the lock.
+Every `bin/vending` call is a new process, and two can change the same machine at once. Both durable adapters make optimistic concurrency safe, each in its own way, and a conflict refuses the action (the coin is given back, nothing is dispensed) instead of losing an update.
+
+- **Database** ([ADR 0009](adr/0009-relational-store-through-doctrine-dbal-is-the-default.md)): each save is one autocommit statement that checks the version itself (`INSERT … ON CONFLICT DO NOTHING`, `UPDATE … WHERE id = ? AND version = ?`), so no lock is held between reading and writing. When no row changes, `SaveRefusal` names the refusal. A writer waits at most an explicit busy timeout (5 s) for another writer's lock, then reports the storage as unavailable. The contract test fails without the version condition; a held-lock test and a two-process test prove the rest.
+- **JSON file** ([ADR 0007](adr/0007-console-adapter-and-json-file-persistence.md)): an exclusive lock on a separate `<id>.lock` file around "read the version, compare, write"; the write goes to a temporary file renamed over the state, so readers never see half a state. The two-process test fails without the lock.
+
+## Composition root
+
+`config/services.php` autowires constructors and loads the Application, Infrastructure and Presentation classes; the port → adapter aliases, the Messenger maps, the scalar arguments, the presets and the public entry points are written out ([ADR 0010](adr/0010-hybrid-autowiring-in-the-composition-root.md)). No framework attribute reaches `src/`. `bin/vending` reads `VENDING_STATE_DIR`, `VENDING_STORAGE` and `VENDING_DATABASE_URL` and passes them to `config/container.php`, so the tests choose their storage explicitly.
 
 ## Extension points
 
 | Change | Where it goes | What stays untouched |
 |---|---|---|
 | HTTP API | a new adapter in `Presentation/Http`, dispatching the same commands and translating the same error codes (409 for a conflict, 422 for a refusal) | the Core |
-| Database storage | a repository in `Infrastructure/Persistence` with a version column, passing the existing contract test | the Core, the console |
+| PostgreSQL | `VENDING_DATABASE_URL=pdo-pgsql://…` and `pdo_pgsql` in the image; a `lock_timeout` in place of SQLite's busy timeout; schema changes through Doctrine Migrations | the Core, the adapter's SQL |
 | Reliable dispensing | store events with the machine (transactional outbox) and dispense from the outbox with retries | the aggregate, the events |
 | Asynchronous subscribers | a Messenger transport behind `EventBus` | the subscribers |
 | Retry on conflict | a command-bus middleware that reruns load–command–save a bounded number of times | the handlers |

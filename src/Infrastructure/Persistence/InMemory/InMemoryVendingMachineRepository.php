@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Infrastructure\Persistence\InMemory;
 
 use App\Core\Component\Vending\Domain\Exception\CannotFindMachine;
-use App\Core\Component\Vending\Domain\Exception\CannotSaveMachine;
 use App\Core\Component\Vending\Domain\Machine\MachineId;
+use App\Core\Component\Vending\Domain\Machine\SaveRefusal;
 use App\Core\Component\Vending\Domain\Machine\VendingMachine;
 use App\Core\Component\Vending\Domain\Machine\VendingMachineRepository;
 
@@ -25,33 +25,28 @@ final class InMemoryVendingMachineRepository implements VendingMachineRepository
         $snapshot = $this->snapshotsById[$machineId->toString()]
             ?? throw CannotFindMachine::becauseItDoesNotExist($machineId);
 
-        return self::copyOf($snapshot, $snapshot->version());
+        return self::asStored($snapshot, $snapshot->version());
     }
 
     public function save(VendingMachine $machine): void
     {
         $stored = $this->snapshotsById[$machine->id()->toString()] ?? null;
         $storedVersion = $stored?->version();
-        $isNewButAlreadyStored = 0 === $machine->version() && null !== $storedVersion;
-        $isKnownButMissing = 0 !== $machine->version() && null === $storedVersion;
-        $wasModifiedSinceLoaded = null !== $storedVersion && $storedVersion !== $machine->version();
-        if ($isNewButAlreadyStored) {
-            throw CannotSaveMachine::becauseItAlreadyExists($machine->id());
-        }
-        if ($isKnownButMissing) {
-            throw CannotFindMachine::becauseItDoesNotExist($machine->id());
-        }
-        if ($wasModifiedSinceLoaded) {
-            throw CannotSaveMachine::becauseItWasModifiedConcurrently($machine->id(), $machine->version(), $storedVersion);
+        $refusal = SaveRefusal::for($machine, $storedVersion);
+        if (null !== $refusal) {
+            throw $refusal;
         }
 
-        $this->snapshotsById[$machine->id()->toString()] = self::copyOf($machine, $machine->version() + 1);
+        $this->snapshotsById[$machine->id()->toString()] = self::asStored($machine, $machine->version() + 1);
     }
 
     /**
-     * The state is made of immutable value objects, so sharing them is safe.
+     * The in-memory equivalent of writing the state and reading it back: the
+     * stored machine shares nothing mutable with the caller's, and keeps no
+     * pending events, as a machine loaded from any store. The state is made
+     * of immutable value objects, so those are shared safely.
      */
-    private static function copyOf(VendingMachine $machine, int $version): VendingMachine
+    private static function asStored(VendingMachine $machine, int $version): VendingMachine
     {
         return VendingMachine::reconstitute(
             $machine->id(),

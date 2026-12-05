@@ -5,10 +5,17 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Infrastructure\Persistence\JsonFile;
 
 use App\Core\Component\Vending\Domain\Coin\Coin;
+use App\Core\Component\Vending\Domain\Exception\CannotFindMachine;
 use App\Core\Component\Vending\Domain\Exception\CannotLoadMachine;
 use App\Core\Component\Vending\Domain\Exception\CannotSaveMachine;
 use App\Core\Component\Vending\Domain\Machine\MachineId;
+use App\Core\Component\Vending\Domain\Machine\VendingMachine;
 use App\Core\Component\Vending\Domain\Machine\VendingMachineRepository;
+use App\Core\Component\Vending\Domain\Money\Money;
+use App\Core\Component\Vending\Domain\Product\Inventory;
+use App\Core\Component\Vending\Domain\Product\Product;
+use App\Core\Component\Vending\Domain\Product\Selector;
+use App\Core\Component\Vending\Domain\Product\Slot;
 use App\Infrastructure\Persistence\JsonFile\JsonFileVendingMachineRepository;
 use App\Tests\Integration\Infrastructure\Persistence\VendingMachineRepositoryContract;
 use App\Tests\Unit\Core\Component\Vending\Domain\Machine\VendingMachineMother;
@@ -76,9 +83,9 @@ final class JsonFileVendingMachineRepositoryTest extends VendingMachineRepositor
         $coinsPerProcess = 40;
 
         $processes = [];
-        foreach ([1, 2] as $process) {
+        for ($process = 0; $process < 2; ++$process) {
             $processes[] = proc_open(
-                [PHP_BINARY, __DIR__ . '/insert-coins-concurrently.php', $this->stateDirectory, (string) $coinsPerProcess],
+                [PHP_BINARY, dirname(__DIR__) . '/insert-coins-concurrently.php', 'json', $this->stateDirectory, (string) $coinsPerProcess],
                 [],
                 $pipes,
             );
@@ -168,6 +175,27 @@ final class JsonFileVendingMachineRepositoryTest extends VendingMachineRepositor
         } finally {
             chmod($this->stateDirectory, 0o775);
         }
+    }
+
+    public function test_a_state_that_cannot_be_encoded_is_reported_and_stores_nothing(): void
+    {
+        $machine = VendingMachine::install(
+            MachineId::fromString('machine-1'),
+            VendingMachineMother::challengeCoinSet(),
+            Inventory::of(Slot::holding(Selector::fromCode('WATER'), Product::named("Agua \xB1", Money::ofMinorUnits(65)), 1, 10)),
+            VendingMachineMother::coinTubes([25 => 0, 10 => 0, 5 => 0]),
+            Money::ofMinorUnits(500),
+        );
+
+        try {
+            $this->emptyRepository()->save($machine);
+            self::fail('A product name that is not UTF-8 was expected to be refused by the store.');
+        } catch (CannotSaveMachine $failure) {
+            self::assertSame('STORAGE_IS_UNAVAILABLE', $failure->errorCode());
+            self::assertStringContainsString('the state cannot be encoded', (string) $failure->context()['reason']);
+        }
+        $this->expectExceptionObject(CannotFindMachine::becauseItDoesNotExist(MachineId::fromString('machine-1')));
+        $this->emptyRepository()->get(MachineId::fromString('machine-1'));
     }
 
     public function test_a_state_that_cannot_be_put_in_place_reports_its_cause_and_leaves_no_temporary_file(): void

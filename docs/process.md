@@ -31,6 +31,7 @@ Each iteration is one pull request with its plan in [`docs/plans/`](plans/):
 | VM-4 | `feature/VM-4-delivery` | Production image, final README, [architecture overview](architecture.md), ADR review and polish. |
 | VM-5 | `feature/VM-5-control-flow` | The *Control flow* convention (guard clauses, `match`, one level of nesting) and a behaviour-preserving refactor to it, guarded by characterisation tests. |
 | VM-6 | `feature/VM-6-command-type` | Commands typed by a `Command` marker interface beside `Query` (ADR 0008); no `object` left standing for a command. |
+| VM-7 | `feature/VM-7-walkthrough-batch` | The developer's code walkthrough in one batch: IDE inspection fixes, the shared version rule, a Doctrine DBAL store as the default beside the JSON one (ADR 0009), and hybrid autowiring (ADR 0010). |
 
 ## Cycle of an iteration
 
