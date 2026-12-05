@@ -7,8 +7,8 @@ key: VM-5
 
 ## Status & Timestamps
 
-- **Created:** 2026-12-05 12:15 · **Executed:** 2026-12-05 12:27 · **Verified:** —
-- **Branch:** feature/VM-5-control-flow · **State:** executed · **Verification evidence:** CI green on pull request #6 (`make qa`, `make prod-check`); `tools/control-flow-scan.php` 0 breaches
+- **Created:** 2026-12-05 12:15 · **Executed:** 2026-12-05 12:27 · **Verified:** 2026-12-05 12:46
+- **Branch:** feature/VM-5-control-flow · **State:** verified · **Verification evidence:** CI green on pull request #6 (`make qa`, `make prod-check`); `tools/control-flow-scan.php` 0 breaches
 
 ## Revision History
 
@@ -150,7 +150,7 @@ The behaviour stays exactly as spec 0001 describes it; every refactor is covered
 
 ### Verification & Closure (VER)
 - [x] VER-01 `make qa` and `make prod-check` green in CI on the pull request (2026-12-05 12:46)
-- [ ] VER-02 Pull request review resolved and merged with `--no-ff`
+- [x] VER-02 Pull request review resolved and merged with `--no-ff` (2026-12-05 12:46, `d696343`)
 
 ### Definition of Done (DOD)
 - [x] DOD-01 An AST scan finds no method in `src/` nesting more than one level as Q1 defines it, except where this plan records why (2026-12-05 12:26) — the first, uncommitted scan found `ActionParser::slotUnitsIn` and `coinTubeCountsIn`, fixed in the DOD-01 commit. Since PRR-01 the scan is `php tools/control-flow-scan.php` (nesting, `else`, unnamed compound conditions); after PRR-02 it reports 314 functions and closures in `src/`, 0 breaches, no exceptions

@@ -1,6 +1,6 @@
 # ADR 0006 — Lightweight CQRS with three buses
 
-- **Status:** accepted
+- **Status:** accepted; decision 1 superseded by ADR 0008 for the command bus
 - **Date:** 2026-12-05
 
 ## Context
@@ -11,7 +11,7 @@ The Core must not depend on a framework (ADR 0001), but writing a message bus by
 
 ## Decision
 
-1. **Three ports in `Core/Port`**: `CommandBus::dispatch(object): void`, `QueryBus::ask(Query): TResult` (typed with a PHPStan template on `Query<TResult>`) and `EventBus::publish(DomainEvent ...)`. The Application depends only on them.
+1. **Three ports in `Core/Port`**: `CommandBus::dispatch(object): void` (now `dispatch(Command)`, ADR 0008), `QueryBus::ask(Query): TResult` (typed with a PHPStan template on `Query<TResult>`) and `EventBus::publish(DomainEvent ...)`. The Application depends only on them.
 2. **Symfony Messenger adapters** in `Infrastructure/Bus/Messenger`, all synchronous. A generic factory builds each bus from the handlers the composition gives it; it knows no use case.
 3. **Exceptions are unwrapped.** Every adapter rethrows the first original exception wrapped in `HandlerFailedException` (`HandlerFailure::originalExceptionOf`), through any nesting. The event bus runs inside the command bus, and each adapter unwraps its own level. Callers see the domain's named exceptions (ADR 0002, rule 7).
 4. **Commands and queries carry primitives.** Handlers build the value objects first, so invalid input is refused before the machine is loaded, with the same named exception for every adapter.

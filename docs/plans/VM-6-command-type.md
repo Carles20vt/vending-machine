@@ -7,8 +7,8 @@ key: VM-6
 
 ## Status & Timestamps
 
-- **Created:** 2026-12-05 12:48 · **Executed:** — · **Verified:** —
-- **Branch:** feature/VM-6-command-type · **State:** planned · **Verification evidence:** —
+- **Created:** 2026-12-05 12:48 · **Executed:** 2026-12-05 13:00 · **Verified:** —
+- **Branch:** feature/VM-6-command-type · **State:** executed · **Verification evidence:** `make qa` and `make prod-check` green locally; CI pending on the pull request
 
 ## Revision History
 
@@ -103,18 +103,18 @@ Option A of the proposal was chosen: a marker interface `Command` in `Core/Port`
 - [x] PRE-03 Plan approved (Revision 1) (2026-12-05 12:58)
 
 ### Command type (CMD)
-- [ ] CMD-01 Red: the port and its two implementations take `Command`; PHPStan, PHPUnit and Behat fail (Q4, AR-02)
-- [ ] CMD-02 Green: the five commands and `SampleCommand` implement `Command`; factory, parser, `RunCommand`, `VendingApplication` follow (Q1, Q3, Q5, AR-04, AR-07)
-- [ ] CMD-03 The other `object` in tests and provider docblocks replaced; `dataProviderData` on (Q6, AR-01, AR-08)
+- [x] CMD-01 Red: the port and its two implementations take `Command`; PHPStan, PHPUnit and Behat fail (Q4, AR-02) (2026-12-05 12:58) — PHPStan 18 errors, PHPUnit 41 tests and Behat 21 scenarios failing (`35f7669`)
+- [x] CMD-02 Green: the five commands and `SampleCommand` implement `Command`; factory, parser, `RunCommand`, `VendingApplication` follow (Q1, Q3, Q5, AR-04, AR-07) (2026-12-05 12:59)
+- [x] CMD-03 The other `object` in tests and provider docblocks replaced; `dataProviderData` on (Q6, AR-01, AR-08) (2026-12-05 12:59)
 
 ### Documentation (DOC)
-- [ ] DOC-01 ADR 0008, ADR 0006 status, template, index, `architecture.md` (Q2, AR-05, AR-06)
-- [ ] DOC-02 README (seven iterations), `process.md` VM-6 row, `architecture.md` if needed; VM-5 plan VER-02 marked
+- [x] DOC-01 ADR 0008, ADR 0006 status, template, index, `architecture.md` (Q2, AR-05, AR-06) (2026-12-05 13:00)
+- [x] DOC-02 README (seven iterations), `process.md` VM-6 row, `architecture.md` if needed; VM-5 plan VER-02 marked (2026-12-05 13:00)
 
 ### Verification & Closure (VER)
 - [ ] VER-01 `make qa` and `make prod-check` green in CI on the pull request
 - [ ] VER-02 Pull request review resolved and merged with `--no-ff`
 
 ### Definition of Done (DOD)
-- [ ] DOD-01 `grep -rnw object src tests` finds no parameter or return type standing for a command
-- [ ] DOD-02 Mutation recorded: no `implements Command` on `ServiceMachine` fails PHPStan and the suite (AR-08). No test changed its assertions; `tools/control-flow-scan.php` still reports 0 breaches
+- [x] DOD-01 `grep -rnw object src tests` finds no parameter or return type standing for a command (2026-12-05 13:00) — only error messages and the templated Behat helper `service()` remain
+- [x] DOD-02 Mutation recorded: no `implements Command` on `ServiceMachine` fails PHPStan and the suite (AR-08). No test changed its assertions; `tools/control-flow-scan.php` still reports 0 breaches (2026-12-05 13:00) — 6 PHPStan errors, 6 PHPUnit errors, 8 Behat scenarios failing; the scan reports 314 functions and closures, 0 breaches; the only test edits are types
