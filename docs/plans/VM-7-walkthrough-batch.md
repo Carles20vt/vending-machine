@@ -122,17 +122,19 @@ No business rule changes. The developer walked through the code after VM-6 and d
   - Phase 1 notes: the rule is `SaveRefusal::for(VendingMachine, ?int): CannotSaveMachine|CannotFindMachine|null`, with a sixth case (a machine loaded ahead of the stored version) found by mutation. A4 kept a fixed `<id>.json.tmp` name under the lock instead of `tempnam`. A5's weakened value guard is an equivalent mutant at the console (the give-back throws the same refusal), so the zero coin got a console test; a first attempt as a second AC-11 scenario broke the one-scenario-per-criterion rule and was committed red, then fixed (`df7be48`).
 
 ### Phase 2 — Relational store (DBAL)
-- [ ] DB-01 Contract, held-lock and two-process tests for the DBAL adapter (red) (Q2, Q7)
-- [ ] DB-02 `DbalVendingMachineRepository`, the shared `MachineStateDocument`, `doctrine/dbal` and platform requirements (green) (Q1–Q3)
-- [ ] DB-03 Every DBAL exception and `JsonException` named on the port; missing directory and unreachable database tested (AR-01)
-- [ ] DB-04 Storage switch: tests (red), `VENDING_STORAGE`, `VENDING_DATABASE_URL`, alias, usage error for an unknown value (green); `make demo`, `prod-check` and the smoke test pass it through (Q4, AR-03)
+- [x] DB-01 Contract, held-lock and two-process tests for the DBAL adapter (red) (Q2, Q7)
+- [x] DB-02 `DbalVendingMachineRepository`, the shared `MachineStateDocument`, `doctrine/dbal` and platform requirements (green) (Q1–Q3)
+- [x] DB-03 Every DBAL exception and `JsonException` named on the port; missing directory and unreachable database tested (AR-01)
+- [x] DB-04 Storage switch: tests (red), `VENDING_STORAGE`, `VENDING_DATABASE_URL`, alias, usage error for an unknown value (green); `make demo`, `prod-check` and the smoke test pass it through (Q4, AR-03)
+  - Phase 2 notes: the table is created with `CREATE TABLE IF NOT EXISTS` in SQL, not through the schema API, which has no "if not exists" and would race between two first processes. AR-01's optional `CannotLoadMachine::becauseStorageIsUnavailable` was taken (a database that cannot be opened is not a corrupt state). `config/container.php` and `config/application.php` take the storage without a default, so the default lives only in `bin/vending` (a mutation of a duplicated default survived). The row checks of DB-03 were written in DB-02, because PHPStan max refused `mixed` row values; DB-03's tests prove each by mutation.
 
 ### Phase 3 — Composition root
-- [ ] DI-01 Hybrid autowiring; `symfony/config: ^8.2` in `require`; the console, smoke and Behat suites unchanged and green; `prod-check` green (Q6, AR-06)
+- [x] DI-01 Hybrid autowiring; `symfony/config: ^8.2` in `require`; the console, smoke and Behat suites unchanged and green; `prod-check` green (Q6, AR-06)
+  - Phase 3 note: dropping the explicit `Dispenser` alias is an equivalent mutant (`load()` aliases a single implementation); it stays explicit, as ADR 0010 says.
 
 ### Documentation (DOC)
-- [ ] DOC-01 ADR 0009, ADR 0010, ADR 0007 status, index (Q8)
-- [ ] DOC-02 `architecture.md`, README, `process.md`; VM-6 plan VER-02 marked
+- [x] DOC-01 ADR 0009, ADR 0010, ADR 0007 status, index (Q8)
+- [x] DOC-02 `architecture.md`, README, `process.md`; VM-6 plan VER-02 marked
 
 ### Verification & Closure (VER)
 - [ ] VER-01 `make qa` and `make prod-check` green in CI on the pull request

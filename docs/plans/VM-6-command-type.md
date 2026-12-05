@@ -130,7 +130,7 @@ Option A of the proposal was chosen: a marker interface `Command` in `Core/Port`
 
 ### Verification & Closure (VER)
 - [x] VER-01 `make qa` and `make prod-check` green in CI on the pull request (2026-12-05 13:34)
-- [ ] VER-02 Pull request review resolved and merged with `--no-ff`
+- [x] VER-02 Pull request review resolved and merged with `--no-ff` (PR #7, 2026-12-05 13:34)
 
 ### Definition of Done (DOD)
 - [x] DOD-01 `grep -rnw object src tests` finds no parameter or return type standing for a command (2026-12-05 13:00) — the grep prints seven lines, none a command: a comment in `MachineStatusView`, three error messages, two `@template … of object` bounds and the templated Behat helper `service()`
