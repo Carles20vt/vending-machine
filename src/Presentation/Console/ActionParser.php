@@ -8,6 +8,7 @@ use App\Core\Component\Vending\Application\Command\InsertCoin;
 use App\Core\Component\Vending\Application\Command\ReturnCoins;
 use App\Core\Component\Vending\Application\Command\SelectProduct;
 use App\Core\Component\Vending\Application\Command\ServiceMachine;
+use App\Core\Port\Command;
 
 /**
  * Turns one console token into the application command it stands for:
@@ -30,7 +31,7 @@ final class ActionParser
     /**
      * @throws CannotParseAction
      */
-    public function commandFor(string $token, string $machineId): object
+    public function commandFor(string $token, string $machineId): Command
     {
         $token = trim($token);
         $action = strtoupper($token);

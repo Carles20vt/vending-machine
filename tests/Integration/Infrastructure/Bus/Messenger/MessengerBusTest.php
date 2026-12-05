@@ -7,6 +7,7 @@ namespace App\Tests\Integration\Infrastructure\Bus\Messenger;
 use App\Core\Component\Vending\Domain\Event\CoinsReturned;
 use App\Core\Component\Vending\Domain\Exception\CannotFindMachine;
 use App\Core\Component\Vending\Domain\Machine\MachineId;
+use App\Core\Port\Command;
 use App\Core\Port\Query;
 use App\Infrastructure\Bus\Messenger\MessengerBusFactory;
 use App\Tests\Unit\Core\Component\Vending\Domain\Machine\VendingMachineMother;
@@ -152,7 +153,7 @@ final class MessengerBusTest extends TestCase
     }
 }
 
-final readonly class SampleCommand
+final readonly class SampleCommand implements Command
 {
     public function __construct(public string $name) {}
 }

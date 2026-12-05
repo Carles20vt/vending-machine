@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Core\Component\Vending\Application\Command;
 
+use App\Core\Port\Command;
+
 /**
  * Sets the units of some slots and the coins of some tubes; the rest keep
  * their counts (BR-19). The cash box is emptied (BR-20).
  */
-final readonly class ServiceMachine
+final readonly class ServiceMachine implements Command
 {
     /**
      * Lists of pairs rather than maps: PHP would turn a key such as "11" into an
