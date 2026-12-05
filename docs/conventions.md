@@ -56,7 +56,8 @@ final class CannotSellProduct extends VendingMachineException
 ## Tests
 
 - Test method names are sentences in `snake_case` that describe the behaviour: `test_it_…`.
-- Acceptance scenarios are named after the acceptance criterion they cover (`AC-03`), so every criterion of the spec traces to a test.
+- Every acceptance criterion has exactly one Behat scenario tagged with its identifier (`@AC-03`), so every criterion of the spec traces to a test. The `specification` suite enforces it.
+- Unit and integration tests that prove a business rule carry its identifier as a group (`#[Group('BR-22')]`).
 - Test doubles are hand-written stubs in `tests/Double/` that implement the port. Mocking frameworks (`createMock`, Mockery, Prophecy) are not used: a stub does only what the test consciously needs, and tests assert outcomes, not calls.
 
 ## Git

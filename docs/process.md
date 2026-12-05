@@ -14,7 +14,8 @@ This project follows a **spec-driven development** (SDD) workflow with human che
 |---|---|---|
 | Unit | PHPUnit (`tests/Unit`) | value objects, domain services and aggregate invariants |
 | Integration | PHPUnit (`tests/Integration`) | use cases through the buses, repository adapters against a shared contract |
-| Acceptance | Behat (`features/`) | one scenario per acceptance criterion of the spec, through the console |
+| Specification | PHPUnit (`tests/Specification`) | every acceptance criterion of the spec has exactly one tagged scenario |
+| Acceptance | Behat (`features/`) | one scenario per acceptance criterion of the spec, through the console (AC-15 through two repositories, ADR 0007) |
 | Architecture | Deptrac (`deptrac.yaml`) | allowed dependencies between layers, vendor-free Core |
 
 ## Iterations

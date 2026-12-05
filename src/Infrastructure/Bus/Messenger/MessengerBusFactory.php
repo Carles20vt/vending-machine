@@ -11,8 +11,8 @@ use Symfony\Component\Messenger\Middleware\HandleMessageMiddleware;
 
 /**
  * Builds the three synchronous buses from the handlers it is given. It knows
- * no use case: the composition (the tests, later the DI container) maps each
- * message class to its handlers.
+ * no use case: the composition root (config/services.php, and the tests) maps
+ * each message class to its handlers.
  */
 final class MessengerBusFactory
 {

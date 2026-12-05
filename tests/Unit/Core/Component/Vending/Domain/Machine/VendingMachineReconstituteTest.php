@@ -15,7 +15,7 @@ use App\Core\Component\Vending\Domain\Money\Money;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Every machine is loaded through reconstitute (VM-3), so stored state is
+ * Every machine is loaded through reconstitute, so stored state is
  * checked against the same invariants as a new installation, plus the ones
  * only a running machine has: inserted coins, balance and version.
  */
