@@ -57,11 +57,12 @@ final class SpecificationTest extends TestCase
     {
         $none = new AllOf();
         $noAlternative = new AnyOf();
-        $three = new AllOf(new NumberIsEven(), new NumberIsPositive(), new NotSatisfied(new NumberIsEven()->and(new NumberIsPositive())->not()));
+        $evenPositiveAndNotPositive = new AllOf(new NumberIsEven(), new NumberIsPositive(), new NotSatisfied(new NumberIsPositive()));
+        $evenPositiveOrOdd = new AnyOf(new NumberIsEven(), new NumberIsPositive(), new NotSatisfied(new NumberIsEven()));
 
         self::assertTrue($none->isSatisfiedBy(7), 'All of nothing holds.');
         self::assertFalse($noAlternative->isSatisfiedBy(7), 'Any of nothing does not.');
-        self::assertTrue($three->isSatisfiedBy(6));
-        self::assertFalse($three->isSatisfiedBy(5));
+        self::assertFalse($evenPositiveAndNotPositive->isSatisfiedBy(4), 'The third specification decides: 4 is positive.');
+        self::assertTrue($evenPositiveOrOdd->isSatisfiedBy(-3), 'The third specification decides: -3 is odd.');
     }
 }
