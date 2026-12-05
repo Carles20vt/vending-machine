@@ -15,10 +15,17 @@ use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
  * holds the default.
  */
 return static function (string $stateDirectory, string $storage, ?string $databaseUrl): ContainerInterface {
+    // The path becomes part of a URL: each segment is encoded, so a directory
+    // name with "#", "?" or "%" still names that directory.
+    $databaseFile = implode('/', array_map(rawurlencode(...), explode('/', $stateDirectory . '/vending.sqlite')));
+    // In a container parameter "%" starts a reference to another parameter;
+    // "%%" is a literal "%".
+    $literal = static fn(string $value): string => str_replace('%', '%%', $value);
+
     $container = new ContainerBuilder();
-    $container->setParameter('vending.state_directory', $stateDirectory);
-    $container->setParameter('vending.storage', $storage);
-    $container->setParameter('vending.database_url', $databaseUrl ?? 'pdo-sqlite:///' . $stateDirectory . '/vending.sqlite');
+    $container->setParameter('vending.state_directory', $literal($stateDirectory));
+    $container->setParameter('vending.storage', $storage); // only 'database' or 'json' get past services.php
+    $container->setParameter('vending.database_url', $literal($databaseUrl ?? 'pdo-sqlite:///' . $databaseFile));
 
     new PhpFileLoader($container, new FileLocator(__DIR__))->load('services.php');
     $container->compile();

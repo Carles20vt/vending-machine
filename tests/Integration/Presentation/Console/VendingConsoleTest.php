@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Presentation\Console;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Application;
@@ -152,6 +153,26 @@ final class VendingConsoleTest extends TestCase
         self::assertFileExists($this->stateDirectory . '/vending.sqlite');
         self::assertFileDoesNotExist($this->stateDirectory . '/default.json');
         self::assertStringContainsString('Balance 1 of 5', $this->statusDisplay());
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function storesAndTheirFiles(): iterable
+    {
+        yield 'database' => ['database', 'vending.sqlite'];
+        yield 'json' => ['json', 'default.json'];
+    }
+
+    #[DataProvider('storesAndTheirFiles')]
+    public function test_a_state_directory_whose_name_has_url_and_parameter_characters_is_used_as_named(string $storage, string $file): void
+    {
+        $this->stateDirectory .= '-a#b?c%41d%e';
+
+        self::assertSame(0, $this->tester($storage)->run(['command' => 'run', 'sequence' => '1']));
+
+        self::assertFileExists($this->stateDirectory . '/' . $file);
+        self::assertStringContainsString('Balance 1 of 5', $this->statusDisplay($storage));
     }
 
     public function test_the_json_storage_keeps_one_file_per_machine(): void
