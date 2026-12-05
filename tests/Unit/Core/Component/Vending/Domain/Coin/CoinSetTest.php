@@ -57,6 +57,14 @@ final class CoinSetTest extends TestCase
         self::assertTrue($euroCoinSet->isDispensableAsChange(Coin::ofMinorUnits(200)));
     }
 
+    public function test_it_lists_its_denominations_from_the_most_valuable(): void
+    {
+        $quarter = Denomination::dispensable(Coin::ofMinorUnits(25));
+        $unit = Denomination::notDispensable(Coin::ofMinorUnits(100));
+
+        self::assertEquals([$unit, $quarter], CoinSet::of($quarter, $unit)->denominations());
+    }
+
     public function test_it_cannot_be_empty(): void
     {
         $this->expectExceptionObject(CannotDefineCoinSet::becauseItIsEmpty());
