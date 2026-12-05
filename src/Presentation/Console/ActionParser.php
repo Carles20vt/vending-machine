@@ -93,9 +93,10 @@ final class ActionParser
     {
         $slotUnits = [];
         foreach ($settings as $setting) {
-            if (null === $setting['coinMinorUnits']) {
-                $slotUnits[] = ['selector' => $setting['written'], 'units' => $setting['count']];
+            if (null !== $setting['coinMinorUnits']) {
+                continue;
             }
+            $slotUnits[] = ['selector' => $setting['written'], 'units' => $setting['count']];
         }
 
         return $slotUnits;
@@ -110,9 +111,10 @@ final class ActionParser
     {
         $coinTubeCounts = [];
         foreach ($settings as $setting) {
-            if (null !== $setting['coinMinorUnits']) {
-                $coinTubeCounts[] = ['minorUnits' => $setting['coinMinorUnits'], 'count' => $setting['count']];
+            if (null === $setting['coinMinorUnits']) {
+                continue;
             }
+            $coinTubeCounts[] = ['minorUnits' => $setting['coinMinorUnits'], 'count' => $setting['count']];
         }
 
         return $coinTubeCounts;
