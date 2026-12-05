@@ -101,8 +101,8 @@ Open questions, each with the recommended answer:
 - [x] PRE-03 Plan approved (Revision 1) (2026-12-05 18:20)
 
 ### Documentation independent of B8 (DOC)
-- [ ] DOC-01 VM-7 plan VER-01 and VER-02 marked (own commit) (AR-08)
-- [ ] DOC-02 `architecture.md` "Where things are" as the folders are, B5 in the extension points (Q9, AR-04, AR-07)
+- [x] DOC-01 VM-7 plan VER-01 and VER-02 marked (own commit) (AR-08)
+- [x] DOC-02 `architecture.md` "Where things are" as the folders are, B5 in the extension points (Q9, AR-04, AR-07)
 
 ### Specification (SPEC)
 - [x] SPEC-01 Composition tests with named test specifications (red); `Specification<T>`, `AllOf`, `AnyOf`, `NotSatisfied` (green) (Q1, Q5, AR-01, AR-06)
