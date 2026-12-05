@@ -8,11 +8,25 @@ key: VM-3
 ## Status & Timestamps
 
 - **Created:** 2026-12-05 01:10 · **Executed:** — · **Verified:** —
-- **Branch:** feature/VM-3-infrastructure-cli · **State:** draft · **Verification evidence:** —
+- **Branch:** feature/VM-3-infrastructure-cli · **State:** planned · **Verification evidence:** —
 
 ## Revision History
 
-_None yet._
+### Revision 1 — 2026-12-05 10:30
+
+- **Requested:** answers to Q1–Q7 and the architecture review (REQUEST CHANGES, 2 🛑 · 6 ⚠️ · 3 💡). Findings AR-01 to AR-07 and AR-09 to AR-11 accepted; AR-08 rejected by the developer (Symfony DI is kept, with explicit definitions).
+- **Result:**
+  - The file repository locks a separate `<id>.lock` file that is never renamed; tested with two repository instances and two processes (AR-01).
+  - Presets are built in the composition root; installing on first use is idempotent and lives in the console layer; presets apply only at the first install (AR-02).
+  - Named storage exceptions on the port (AR-03).
+  - The input grammar is specified; tokens are processed one at a time; the parser fails only by throwing `CannotParseAction` (AR-04).
+  - Every refused coin is handed back through the same output buffer (AR-05).
+  - One `SERVICE` token grammar with counts; a bare `SERVICE` only collects the cash box; the `service` command and the "restore the preset" rule are dropped (AR-06).
+  - Behat: a fresh application per step, stderr captured apart, Givens arranged through the repository where the console cannot, AC-07 through the console, AC-15 as a repository-level scenario recorded as a deviation, a real-process smoke test (AR-07).
+  - Exact output contract and exit codes 0/1/2 (AR-09).
+  - No interactive command, no intermediate `Action` classes; `run` also reads standard input; the Docker `prod` stage moves to VM-4 (AR-10).
+  - Checklist completed (AR-11).
+  - Plan approved.
 
 ## Table of Contents
 
@@ -60,74 +74,101 @@ Quoted from spec 0001; this text is never edited. This iteration makes the machi
 
 ## Implementation Nuances
 
-_To be filled with the answers to Q1–Q7 and the architecture review._
+- **Q1 → changed (AR-06, AR-10).** Two commands:
+  - `bin/vending run "<sequence>"` processes a comma-separated sequence; with no argument it reads the sequence from standard input (`echo "1, GET-WATER" | bin/vending run`);
+  - `bin/vending status` shows the status query.
+
+  Both take `--machine=<id>` (default `default`). There is no interactive command and no separate `service` command.
+- **Input grammar (AR-04, AR-06).** The sequence is split on commas; each token is trimmed and read case-insensitively. Empty tokens are ignored. Tokens run **one at a time**, so outputs and errors appear in input order.
+  - `^\d{1,4}(\.\d{1,2})?$` → `InsertCoin` with the amount in minor units, parsed from text (`"0.25"` → 25, `"1"` → 100), never through a float (BR-01). Zero reaches the domain and is refused there.
+  - `GET-<SELECTOR>` → `SelectProduct`; the selector format is the domain's (`CannotCreateSelector`), so any configured product works (BR-07).
+  - `RETURN-COIN` → `ReturnCoins`.
+  - `SERVICE` followed by space-separated `<SELECTOR>=<units>` and `<amount>=<coins>` pairs → `ServiceMachine` (`SERVICE WATER=10 0.25=50`). A bare `SERVICE` sets nothing and only collects the cash box (BR-19, BR-20).
+  - Anything else → `CannotParseAction::becauseTokenIsNotRecognised` (BR-23). The parser fails only by throwing.
+- **Q2 → accepted, made exact (AR-05, AR-09).** Standard output, one line per action that hands something out:
+  - a sale: `-> SODA` or `-> WATER, 0.25, 0.10` (product first, change from the most valuable coin, BR-15);
+  - returned coins: `-> 0.10, 0.10`;
+  - a service: `-> 1, 0.25` (the collected coins; nothing when the cash box was empty);
+  - a refused coin of any reason: its error line, then `-> <the coin>` (handed back).
+
+  Amounts print as whole units without decimals (`1`, `2`) and otherwise with two decimals (`0.05`, `0.10`), matching the spec's notation. Everything goes through the `ConsoleDispenser` buffer, flushed after each token.
+- **Q3 → accepted, fixed (AR-01, AR-03).** `JsonFileVendingMachineRepository` keeps `<id>.json` and a `<id>.lock` under a configurable state directory (`var/state` by default). `save` takes `LOCK_EX` on the lock file, reads the stored version by path, applies the VM-2 rules (new machine, not found, conflict), writes a temporary file and renames it over `<id>.json`, then releases the lock. `get` reads by path; the rename makes reads atomic. Failures map to named exceptions in the Domain: `CannotLoadMachine::becauseStoredStateIsUnreadable` and `CannotSaveMachine::becauseStorageIsUnavailable`.
+- **Q4 → accepted, moved (AR-02).** `config/machines.php` returns the presets as `array<string, InstallMachine>` keyed by machine id (`default`, `euro`); it is composition-root code. The console's `MachineOnFirstUse` dispatches the preset's `InstallMachine` before each command and treats `MACHINE_ALREADY_EXISTS` as success, so two first runs at once are safe. An id without a preset is a usage error. Presets apply only at the first install; `make reset` deletes the state directory.
+- **Q5 → Symfony DI kept (AR-08 rejected).** `config/services.php` registers every service explicitly on a `ContainerBuilder` (no autowiring). The buses are built through `MessengerBusFactory` as a service factory, with handler and subscriber maps of service references. `bin/vending` compiles the container and runs the console application.
+- **Q6 → accepted with changes (AR-07).** Behat runs the console application in process with `ApplicationTester`, building a **fresh container for every step**, so each step crosses the JSON round trip like a real invocation. Standard output and standard error are captured apart. Givens use the console where it can (`SERVICE …`) and the repository where it cannot (AC-20, coins in the cash box). AC-07 runs through the console: `SERVICE 0.25=1 0.10=3 0.05=0`, then `1, 0.10, 0.10, 0.10, GET-JUICE` → `JUICE, 0.10, 0.10, 0.10`. **Deviation:** AC-15 cannot happen inside one console process, so its scenario drives two repository instances on the same state directory. A PHPUnit smoke test runs the real `bin/vending` for the three challenge examples.
+- **Q7 → accepted, exact (AR-09).** Exit code 0 when the sequence ran, refusals included (BR-23); 1 when storage fails (`CannotLoadMachine`, `CannotSaveMachine::becauseStorageIsUnavailable`); 2 for a usage error (unknown machine id, empty input). Refusals go to standard error as `! <message> [<ERROR_CODE>]`.
 
 ## Plan of Action
 
-### Configuration (`config/`)
-- `config/machines.php`: the presets by machine id. `default`: coin set 0.05, 0.10, 0.25 dispensable and 1 not; Water 0.65, Juice 1.00, Soda 1.50 in slots of 10, 10 units each; tubes of 50 with 10 coins each; maximum balance 5.00. `euro`: coins 0.05, 0.10, 0.20, 0.50, 1, 2, all dispensable, same catalogue and limits.
-- `config/services.php`: the container definitions.
+### Configuration (`config/`, composition root)
+- `config/machines.php`: `default` (0.05, 0.10, 0.25 dispensable, 1 not; Water 0.65, Juice 1.00, Soda 1.50 in slots of 10 with 10 units; tubes of 50 with 10 coins; maximum balance 5.00) and `euro` (0.05, 0.10, 0.20, 0.50, 1, 2, all dispensable; same catalogue and limits) as `InstallMachine` commands.
+- `config/services.php`: explicit Symfony DI definitions; the state directory is a container parameter.
+
+### Domain
+- `CannotLoadMachine::becauseStoredStateIsUnreadable` and `CannotSaveMachine::becauseStorageIsUnavailable` (AR-03); the repository interface documents them.
 
 ### Infrastructure
-- `Persistence\JsonFile\JsonFileVendingMachineRepository` (Q3) and its `MachineStateSerializer` (state ↔ JSON, through `reconstitute`; corrupt or incompatible files throw a named exception from the port).
-- `Configuration\MachinePresets`: reads `config/machines.php` and builds the `InstallMachine` command for a machine id.
+- `Persistence\JsonFile\JsonFileVendingMachineRepository` (Q3) and `MachineStateDocument` (state ↔ array, rebuilt through `reconstitute`).
 
 ### Presentation (`Presentation\Console`)
-- `ActionParser`: tokens → `Action` values (`InsertCoinAction`, `SelectProductAction`, `ReturnCoinsAction`, `ServiceAction`) or `UnrecognisedToken` (BR-23). `CannotParseAction::becauseTokenIsNotRecognised` (ADR 0002).
-- `AmountParser` / `AmountFormatter`: `"0.25"` ↔ 25 without floats.
-- `ConsoleDispenser`: implements `Dispenser`, buffers outputs per action.
-- `ErrorPresenter`: one place that turns a named exception into `! message [CODE]` (ADR 0002, rule 6).
-- Symfony Console commands: `RunCommand` (sequence), `InteractiveCommand` (prompt), `StatusCommand`, `ServiceCommand`.
-- `bin/vending`: builds the container and runs the console application.
+- `AmountNotation`: `"0.25"` ↔ 25 without floats, and the output format.
+- `ActionParser`: one token → one application command, or `CannotParseAction` (ADR 0002, BR-23).
+- `ConsoleDispenser`: implements `Dispenser`, buffers what is handed out, formats it.
+- `ErrorPresenter`: the single translation point from a named exception to `! message [CODE]` (ADR 0002, rule 6).
+- `MachineOnFirstUse`: idempotent install from the preset (Q4).
+- `RunCommand` (`run`) and `StatusCommand` (`status`); `bin/vending`.
 
 ### Tests
-- Unit: `ActionParser`, `AmountParser`, `AmountFormatter`, `ErrorPresenter`, `ConsoleDispenser`.
-- Integration: `VendingMachineRepositoryContract` (abstract) run against the in-memory and JSON adapters; JSON specifics (atomic write, corrupt file, lock); `MachinePresets`; console commands through `CommandTester`.
-- Acceptance: `features/*.feature`, one scenario per AC (except AC-15, Relevant Facts), in `VendingMachineContext`.
+- Unit: `AmountNotation`, `ActionParser`, `ConsoleDispenser`, `ErrorPresenter`.
+- Integration: the abstract `VendingMachineRepositoryContract`, run against the in-memory and JSON adapters (replacing the VM-2 in-memory test); JSON specifics (unreadable state, two instances, two processes); the real-process smoke test.
+- Acceptance: `features/*.feature`, one scenario per AC tagged `@AC-nn`, in `VendingMachineContext`.
 
 ### Tooling
-- PHPStan and the coding style also cover `bin/` and `config/`.
-- Dockerfile `prod` stage (no dev dependencies, `bin/vending` as entrypoint) and `make run`.
+- `symfony/console` and `symfony/dependency-injection` as runtime dependencies.
+- PHPStan and the coding style also cover `bin/` and `config/`; `make reset`.
 
 ### Documentation
-- ADR 0007: console adapter and file persistence (output contract, error presentation, file lock, presets).
-- README: usage section (full README polish in VM-4).
+- ADR 0007: console adapter and file persistence (grammar, output contract, exit codes, lock file, presets, AC-15 deviation).
+- ADR 0002 table: the storage exceptions and `CannotParseAction`.
+- README: usage section (full README in VM-4).
 
 ### Follow-ups (not this PR)
-- VM-4: final README, architecture overview, ADR review, defence notes.
+- VM-4: Docker `prod` stage, final README, architecture overview, ADR review.
 
 ## Implementation Checklist
 
 ### Preparation (PRE)
-- [ ] PRE-01 Answers to Q1–Q7 recorded in Implementation Nuances
-- [ ] PRE-02 Architecture review done and its findings triaged
-- [ ] PRE-03 Plan approved
+- [x] PRE-01 Answers to Q1–Q7 recorded in Implementation Nuances (2026-12-05 10:30)
+- [x] PRE-02 Architecture review done and its findings triaged (2026-12-05 10:30)
+- [x] PRE-03 Plan approved (Revision 1) (2026-12-05 10:30)
+
+### Domain and dependencies (DEP)
+- [ ] DEP-01 `symfony/console` and `symfony/dependency-injection` added
+- [ ] DEP-02 `CannotLoadMachine` and `CannotSaveMachine::becauseStorageIsUnavailable` (AR-03)
 
 ### Infrastructure (INF)
-- [ ] INF-01 Shared repository contract test, run against the in-memory adapter
-- [ ] INF-02 `JsonFileVendingMachineRepository` and its serializer pass the contract, with atomic write and lock (BR-22)
-- [ ] INF-03 `config/machines.php` presets and `MachinePresets` (BR-03, BR-07, BR-21)
-- [ ] INF-04 `config/services.php` container and `bin/vending`
+- [ ] INF-01 Shared repository contract test replaces the in-memory test of VM-2
+- [ ] INF-02 `JsonFileVendingMachineRepository` passes the contract, with lock file, atomic rename and named storage failures (BR-22, AR-01)
+- [ ] INF-03 Two instances and two processes on one state directory cannot lose an update (AR-01)
 
 ### Presentation (CLI)
-- [ ] CLI-01 `AmountParser` and `AmountFormatter` (BR-01)
-- [ ] CLI-02 `ActionParser` and `CannotParseAction` (BR-23)
-- [ ] CLI-03 `ConsoleDispenser` and `ErrorPresenter`
-- [ ] CLI-04 `run` command with auto-install of the preset
-- [ ] CLI-05 `status` and `service` commands, `SERVICE` token
-- [ ] CLI-06 Interactive prompt
+- [ ] CLI-01 `AmountNotation` (BR-01)
+- [ ] CLI-02 `ActionParser` and `CannotParseAction` with the grammar of AR-04 (BR-23)
+- [ ] CLI-03 `ConsoleDispenser` and `ErrorPresenter`, refused coins handed back (AR-05)
+- [ ] CLI-04 `config/machines.php`, `config/services.php`, `MachineOnFirstUse` and `bin/vending` (Q4, Q5)
+- [ ] CLI-05 `run` (argument or standard input) and `status`, exit codes 0/1/2 (Q7)
 
 ### Acceptance (ACC)
-- [ ] ACC-01 `VendingMachineContext` steps
-- [ ] ACC-02 Scenarios AC-01 to AC-20 (AC-15 at integration level)
+- [ ] ACC-01 `VendingMachineContext`: fresh container per step, stdout and stderr apart, repository Givens
+- [ ] ACC-02 Scenarios AC-01 to AC-20, AC-15 at repository level (deviation recorded)
+- [ ] ACC-03 Real-process smoke test of the three challenge examples
 
 ### Tooling (TOOL)
-- [ ] TOOL-01 PHPStan and coding style cover `bin/` and `config/`
-- [ ] TOOL-02 Dockerfile `prod` stage and `make run`
+- [ ] TOOL-01 PHPStan and coding style cover `bin/` and `config/`; `make reset`
 
 ### Documentation (DOC)
 - [ ] DOC-01 ADR 0007
-- [ ] DOC-02 README usage section
+- [ ] DOC-02 ADR 0002 table and README usage section
 
 ### Verification & Closure (VER)
 - [ ] VER-01 `make qa` green in CI on the pull request
