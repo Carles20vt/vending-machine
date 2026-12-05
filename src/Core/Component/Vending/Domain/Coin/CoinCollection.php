@@ -71,15 +71,10 @@ final readonly class CoinCollection
 
         $countsByMinorUnits = $this->countsByMinorUnits;
         foreach ($coinsToRemove->countsByMinorUnits as $minorUnits => $countToRemove) {
-            $remainingCount = $countsByMinorUnits[$minorUnits] - $countToRemove;
-            if ($remainingCount > 0) {
-                $countsByMinorUnits[$minorUnits] = $remainingCount;
-            } else {
-                unset($countsByMinorUnits[$minorUnits]);
-            }
+            $countsByMinorUnits[$minorUnits] -= $countToRemove;
         }
 
-        return new self($countsByMinorUnits);
+        return new self(array_filter($countsByMinorUnits, static fn(int $count): bool => $count > 0));
     }
 
     public function contains(self $other): bool

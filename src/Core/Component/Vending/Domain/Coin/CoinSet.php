@@ -61,13 +61,11 @@ final readonly class CoinSet
      */
     public function dispensableCoins(): array
     {
-        $dispensableCoins = [];
-        foreach ($this->denominationsByMinorUnits as $denomination) {
-            if ($denomination->isDispensableAsChange()) {
-                $dispensableCoins[] = $denomination->coin();
-            }
-        }
+        $dispensableDenominations = array_filter(
+            $this->denominationsByMinorUnits,
+            static fn(Denomination $denomination): bool => $denomination->isDispensableAsChange(),
+        );
 
-        return $dispensableCoins;
+        return array_values(array_map(static fn(Denomination $denomination): Coin => $denomination->coin(), $dispensableDenominations));
     }
 }
