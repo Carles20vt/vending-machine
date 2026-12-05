@@ -133,4 +133,40 @@ final class JsonFileVendingMachineRepositoryTest extends VendingMachineRepositor
             unlink($this->stateDirectory);
         }
     }
+
+    public function test_a_failed_write_reports_its_cause(): void
+    {
+        $this->emptyRepository()->save(VendingMachineMother::installed());
+        $machine = $this->emptyRepository()->get(MachineId::fromString('machine-1'));
+        $machine->insertCoin(Coin::ofMinorUnits(25));
+        chmod($this->stateDirectory, 0o555);
+
+        try {
+            $this->emptyRepository()->save($machine);
+            self::fail('The save was expected to fail.');
+        } catch (CannotSaveMachine $failure) {
+            self::assertSame('STORAGE_IS_UNAVAILABLE', $failure->errorCode());
+            self::assertStringContainsString('Permission denied', (string) $failure->context()['reason']);
+        } finally {
+            chmod($this->stateDirectory, 0o775);
+        }
+    }
+
+    public function test_a_state_that_cannot_be_put_in_place_reports_its_cause_and_leaves_no_temporary_file(): void
+    {
+        mkdir($this->stateDirectory . '/machine-1.json', 0o775, true);
+        touch($this->stateDirectory . '/machine-1.json/blocker');
+
+        try {
+            $this->emptyRepository()->save(VendingMachineMother::installed());
+            self::fail('The save was expected to fail.');
+        } catch (CannotSaveMachine $failure) {
+            self::assertSame('STORAGE_IS_UNAVAILABLE', $failure->errorCode());
+            self::assertStringContainsString('rename', (string) $failure->context()['reason']);
+            self::assertSame([], glob($this->stateDirectory . '/*.tmp'));
+        } finally {
+            unlink($this->stateDirectory . '/machine-1.json/blocker');
+            rmdir($this->stateDirectory . '/machine-1.json');
+        }
+    }
 }
