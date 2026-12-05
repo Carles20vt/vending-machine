@@ -104,8 +104,8 @@ final class VendingConsoleTest extends TestCase
     {
         mkdir($this->stateDirectory);
         file_put_contents($this->stateDirectory . '/default.json', '{not json');
-        $run = $this->tester();
-        $status = $this->tester();
+        $run = $this->tester('json');
+        $status = $this->tester('json');
 
         self::assertSame(1, $run->run(['command' => 'run', 'sequence' => '1'], ['capture_stderr_separately' => true]));
         self::assertSame(1, $status->run(['command' => 'status'], ['capture_stderr_separately' => true]));
@@ -145,11 +145,37 @@ final class VendingConsoleTest extends TestCase
         self::assertStringContainsString('Cash box: none', $tester->getDisplay());
     }
 
-    private function tester(): ApplicationTester
+    public function test_the_default_storage_is_a_database_in_the_state_directory(): void
     {
-        /** @var callable(string): Application $applicationFor */
+        $this->tester()->run(['command' => 'run', 'sequence' => '1']);
+
+        self::assertFileExists($this->stateDirectory . '/vending.sqlite');
+        self::assertFileDoesNotExist($this->stateDirectory . '/default.json');
+        self::assertStringContainsString('Balance 1 of 5', $this->statusDisplay());
+    }
+
+    public function test_the_json_storage_keeps_one_file_per_machine(): void
+    {
+        $this->tester('json')->run(['command' => 'run', 'sequence' => '1']);
+
+        self::assertFileExists($this->stateDirectory . '/default.json');
+        self::assertFileDoesNotExist($this->stateDirectory . '/vending.sqlite');
+        self::assertStringContainsString('Balance 1 of 5', $this->statusDisplay('json'));
+    }
+
+    private function statusDisplay(string $storage = 'database'): string
+    {
+        $tester = $this->tester($storage);
+        $tester->run(['command' => 'status']);
+
+        return $tester->getDisplay();
+    }
+
+    private function tester(string $storage = 'database'): ApplicationTester
+    {
+        /** @var callable(string, string): Application $applicationFor */
         $applicationFor = require dirname(__DIR__, 4) . '/config/application.php';
-        $application = $applicationFor($this->stateDirectory);
+        $application = $applicationFor($this->stateDirectory, $storage);
         $application->setAutoExit(false);
 
         return new ApplicationTester($application);
