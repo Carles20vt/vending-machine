@@ -20,4 +20,17 @@ final class CannotParseAction extends VendingMachineException
             ['token' => $token],
         );
     }
+
+    /**
+     * A SERVICE that sets one slot or coin tube twice, written the same way or not
+     * ("0.10" and "0.1"): the intended count is ambiguous, so nothing is applied.
+     */
+    public static function becauseServiceTargetIsRepeated(string $token, string $target): self
+    {
+        return new self(
+            sprintf('The input "%s" sets %s more than once.', $token, $target),
+            'SERVICE_TARGET_IS_REPEATED',
+            ['token' => $token, 'target' => $target],
+        );
+    }
 }

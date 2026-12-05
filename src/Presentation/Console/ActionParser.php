@@ -52,12 +52,18 @@ final class ActionParser
     {
         $slotUnits = [];
         $coinTubeCounts = [];
+        $targetsSet = [];
         $pairs = preg_split('/\s+/', trim(substr($action, strlen('SERVICE'))), -1, PREG_SPLIT_NO_EMPTY);
         foreach (false === $pairs ? [] : $pairs as $pair) {
             if (1 !== preg_match('/^([^=]+)=(\d{1,4})$/', $pair, $parts)) {
                 throw CannotParseAction::becauseTokenIsNotRecognised($token);
             }
             $coinMinorUnits = AmountNotation::minorUnitsOf($parts[1]);
+            $target = null === $coinMinorUnits ? 'slot ' . $parts[1] : 'tube ' . $coinMinorUnits;
+            if (isset($targetsSet[$target])) {
+                throw CannotParseAction::becauseServiceTargetIsRepeated($token, $parts[1]);
+            }
+            $targetsSet[$target] = true;
             if (null === $coinMinorUnits) {
                 $slotUnits[] = ['selector' => $parts[1], 'units' => (int) $parts[2]];
             } else {
