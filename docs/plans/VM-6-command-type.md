@@ -8,11 +8,23 @@ key: VM-6
 ## Status & Timestamps
 
 - **Created:** 2026-12-05 12:48 · **Executed:** — · **Verified:** —
-- **Branch:** feature/VM-6-command-type · **State:** draft · **Verification evidence:** —
+- **Branch:** feature/VM-6-command-type · **State:** planned · **Verification evidence:** —
 
 ## Revision History
 
-_None yet._
+### Revision 1 — 2026-12-05 12:58
+
+- **Requested:** answers to Q1–Q6 (recommendations accepted) and the architecture review (APPROVE WITH CHANGES, 0 🛑 · 3 ⚠️ · 5 💡). All findings AR-01 to AR-08 accepted by the developer.
+- **Result:**
+  - The inventory adds `MessengerBusTest::SampleCommand`, `VendingApplication` and two data-provider docblocks typed `object` (AR-01).
+  - The red step types the port and its implementations together, so the suite really fails (AR-02).
+  - Q5 states what each check really covers: PHP's `TypeError` at the port, PHPStan at call sites; PHPStan does not check the factory arguments in `config/services.php` (AR-03).
+  - `RunCommand` imports the interface as `ApplicationCommand` (AR-04).
+  - Messenger also routes by interface; written down in the factory and ADR 0008, no guard (AR-05).
+  - ADR 0006 becomes "accepted; decision 1 superseded by ADR 0008", the template gains that partial form, ADR 0008 argues the location from the layer rules, `architecture.md` names both markers (AR-06).
+  - The factory's query and event maps are typed too (AR-07).
+  - A mutation is recorded as evidence; phpstan-phpunit's `dataProviderData` is turned on (AR-08).
+  - Plan approved.
 
 ## Table of Contents
 
@@ -33,14 +45,14 @@ Option A of the proposal was chosen: a marker interface `Command` in `Core/Port`
   - `CommandBus::dispatch(object $command)` (port) and `MessengerCommandBus::dispatch(object)` (adapter);
   - `ActionParser::commandFor(): object`;
   - `RunCommand::giveBackIfACoin(object $command)`;
-  - `MessengerBusFactory::commandBus(array<class-string, callable>)`;
-  - tests: `RecordingCommandBus` (`dispatch(object)`, `list<object>`), the `object $command` parameters of `ActionParserTest` and `VendingMachineCommandsTest`.
+  - `MessengerBusFactory::commandBus(array<class-string, callable>)`, and its query and event maps (AR-07);
+  - tests: `RecordingCommandBus` (`dispatch(object)`, `list<object>`), `MessengerBusTest::SampleCommand`, `VendingApplication` (factory and two dispatches), the `object $command` parameters of `ActionParserTest` and `VendingMachineCommandsTest` and their providers' `array{…, object}` docblocks, which PHPStan does not report (AR-01).
 - Five commands: `InsertCoin`, `ReturnCoins`, `SelectProduct`, `ServiceMachine` (from a token) and `InstallMachine` (from a preset, through `MachineOnFirstUse`).
 - ADR 0006, decision 1, states `CommandBus::dispatch(object): void`. The ADR index says a decision changes only through a new record that supersedes it.
 - Other loose types found and kept, with the reason:
   - `QueryBus::ask(): mixed`: the template returns the exact `TResult` to PHPStan.
   - `VendingMachineContext::service(): object` (Behat): templated, `class-string<T>` → `T`.
-  - `callable` handlers in `MessengerBusFactory`: the composition root wires them; Messenger checks them at dispatch.
+  - `callable` handlers in `MessengerBusFactory`: the composition root wires them; Messenger checks them at dispatch. Messenger also routes by parent class and interface, so a `Command::class` key would reach every command (AR-05).
   - `array<string, mixed>` in the JSON document: untyped input at the boundary, which `MachineStateDocument` turns into types.
   - `object` in `VendingMachineLifecycleTest` (a closure over domain events) is replaced by `DomainEvent` only if it reads better; events already have their interface.
 
@@ -57,7 +69,12 @@ Option A of the proposal was chosen: a marker interface `Command` in `Core/Port`
 
 ## Implementation Nuances
 
-_Filled in after the developer answers the questions._
+- **Q1 → accepted.** Empty `App\Core\Port\Command` next to `Query`. In `RunCommand`, which already imports Symfony's console `Command`, it is imported as `ApplicationCommand` (AR-04).
+- **Q2 → accepted, made precise (AR-06).** ADR 0008 supersedes decision 1 of ADR 0006. ADR 0006's status: "accepted; decision 1 superseded by ADR 0008"; the template lists that form. ADR 0008 argues the location: the port lives in `Port`, which may use only `SharedKernel`, so the type cannot live in `Application`; and it states that Messenger routes by interface too (AR-05). `architecture.md` names `Command` and `Query` in the `Port` box.
+- **Q3 → accepted.** `commandFor(): Command`.
+- **Q4 → changed (AR-02).** Red: the port, `MessengerCommandBus` and `RecordingCommandBus` take `Command`; PHPStan, PHPUnit and Behat fail. Green: the five commands and `SampleCommand` implement `Command`, and every other signature follows.
+- **Q5 → changed (AR-03, AR-08).** No new test. What guards it: PHP throws a `TypeError` at the port for anything that is not a `Command`; PHPStan reports a non-command at any typed call site; `dataProviderData` makes PHPStan check provider rows against the `Command` parameters. PHPStan does not check the factory arguments in `config/services.php`; a wrong key there fails at the first dispatch, which `VendingProcessSmokeTest` and Behat exercise. Mutation evidence: dropping `implements Command` from `ServiceMachine` fails PHPStan and the suite.
+- **Q6 → accepted, extended (AR-01, AR-07).** Every site in the inventory, plus `class-string<Query<*>>` and `class-string<DomainEvent>` for the other two maps.
 
 ## Plan of Action
 
@@ -66,31 +83,32 @@ _Filled in after the developer answers the questions._
 - `InsertCoin`, `ReturnCoins`, `SelectProduct`, `ServiceMachine`, `InstallMachine` implement `Command`.
 
 ### Infrastructure
-- `MessengerCommandBus::dispatch(Command)`; `MessengerBusFactory::commandBus(array<class-string<Command>, callable>)`.
+- `MessengerCommandBus::dispatch(Command)`; `MessengerBusFactory` maps typed `class-string<Command>`, `class-string<Query<*>>`, `class-string<DomainEvent>`; a docblock on routing by interface (AR-05, AR-07).
 
 ### Presentation
 - `ActionParser::commandFor(): Command` (Q3); `RunCommand::giveBackIfACoin(Command)`.
 
 ### Tests
-- `RecordingCommandBus`; `object $command` parameters in `ActionParserTest`, `VendingMachineCommandsTest`; `VendingMachineLifecycleTest` uses `DomainEvent` (Q6).
+- `RecordingCommandBus`, `MessengerBusTest::SampleCommand`, `VendingApplication`; `object $command` parameters and provider docblocks in `ActionParserTest`, `VendingMachineCommandsTest`; `VendingMachineLifecycleTest` uses `DomainEvent` (Q6).
+- `phpstan.neon`: `dataProviderData` on (AR-08).
 
 ### Documentation
-- ADR 0008, ADR 0006 note, ADR index (Q2); `architecture.md` if it names the signature; `process.md` VM-6 row; README "seven iterations"; VM-5 plan VER-02 marked.
+- ADR 0008, ADR 0006 status, ADR template, ADR index (Q2); `architecture.md` `Port` box; `architecture.md` if it names the signature; `process.md` VM-6 row; README "seven iterations"; VM-5 plan VER-02 marked.
 
 ## Implementation Checklist
 
 ### Preparation (PRE)
-- [ ] PRE-01 Answers to Q1–Q6 recorded in Implementation Nuances
-- [ ] PRE-02 Architecture review done and its findings triaged
-- [ ] PRE-03 Plan approved
+- [x] PRE-01 Answers to Q1–Q6 recorded in Implementation Nuances (2026-12-05 12:58)
+- [x] PRE-02 Architecture review done and its findings triaged (2026-12-05 12:58)
+- [x] PRE-03 Plan approved (Revision 1) (2026-12-05 12:58)
 
 ### Command type (CMD)
-- [ ] CMD-01 Red: `CommandBus::dispatch(Command)`, PHPStan reports every site (Q4)
-- [ ] CMD-02 Green: the five commands implement `Command`; adapter, factory, parser, `RunCommand` and test doubles follow (Q1, Q3, Q5)
-- [ ] CMD-03 The other `object` in tests replaced (Q6)
+- [ ] CMD-01 Red: the port and its two implementations take `Command`; PHPStan, PHPUnit and Behat fail (Q4, AR-02)
+- [ ] CMD-02 Green: the five commands and `SampleCommand` implement `Command`; factory, parser, `RunCommand`, `VendingApplication` follow (Q1, Q3, Q5, AR-04, AR-07)
+- [ ] CMD-03 The other `object` in tests and provider docblocks replaced; `dataProviderData` on (Q6, AR-01, AR-08)
 
 ### Documentation (DOC)
-- [ ] DOC-01 ADR 0008, ADR 0006 note, index (Q2)
+- [ ] DOC-01 ADR 0008, ADR 0006 status, template, index, `architecture.md` (Q2, AR-05, AR-06)
 - [ ] DOC-02 README (seven iterations), `process.md` VM-6 row, `architecture.md` if needed; VM-5 plan VER-02 marked
 
 ### Verification & Closure (VER)
@@ -99,4 +117,4 @@ _Filled in after the developer answers the questions._
 
 ### Definition of Done (DOD)
 - [ ] DOD-01 `grep -rnw object src tests` finds no parameter or return type standing for a command
-- [ ] DOD-02 No test changed its assertions; `tools/control-flow-scan.php` still reports 0 breaches
+- [ ] DOD-02 Mutation recorded: no `implements Command` on `ServiceMachine` fails PHPStan and the suite (AR-08). No test changed its assertions; `tools/control-flow-scan.php` still reports 0 breaches
