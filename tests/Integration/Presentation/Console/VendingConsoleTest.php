@@ -56,6 +56,17 @@ final class VendingConsoleTest extends TestCase
         self::assertSame("-> SODA\n", $tester->getDisplay());
     }
 
+    public function test_actions_on_separate_lines_of_standard_input_are_separate_actions(): void
+    {
+        $tester = $this->tester();
+        $tester->setInputs(["1\n0.25", "0.25,GET-SODA"]);
+
+        $exitCode = $tester->run(['command' => 'run'], ['capture_stderr_separately' => true]);
+
+        self::assertSame(0, $exitCode, $tester->getErrorOutput());
+        self::assertSame("-> SODA\n", $tester->getDisplay());
+    }
+
     public function test_an_empty_sequence_is_a_usage_error(): void
     {
         $tester = $this->tester();
