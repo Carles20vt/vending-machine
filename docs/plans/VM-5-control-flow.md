@@ -8,7 +8,7 @@ key: VM-5
 ## Status & Timestamps
 
 - **Created:** 2026-12-05 12:15 · **Executed:** 2026-12-05 12:27 · **Verified:** —
-- **Branch:** feature/VM-5-control-flow · **State:** executed · **Verification evidence:** `make qa` and `make prod-check` green locally; CI pending on the pull request
+- **Branch:** feature/VM-5-control-flow · **State:** executed · **Verification evidence:** CI green on pull request #6 (`make qa`, `make prod-check`); `tools/control-flow-scan.php` 0 breaches
 
 ## Revision History
 
@@ -149,7 +149,7 @@ The behaviour stays exactly as spec 0001 describes it; every refactor is covered
 - [x] PRR-07 Plan inconsistencies fixed (2026-12-05 12:42)
 
 ### Verification & Closure (VER)
-- [ ] VER-01 `make qa` and `make prod-check` green in CI on the pull request
+- [x] VER-01 `make qa` and `make prod-check` green in CI on the pull request (2026-12-05 12:46)
 - [ ] VER-02 Pull request review resolved and merged with `--no-ff`
 
 ### Definition of Done (DOD)
