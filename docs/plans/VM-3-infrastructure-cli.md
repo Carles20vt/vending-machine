@@ -204,7 +204,7 @@ Quoted from spec 0001; this text is never edited. This iteration makes the machi
 - [x] PRR-08 Rejected: usage errors keep extending the base exception (2026-12-05 11:08)
 
 ### Verification & Closure (VER)
-- [ ] VER-01 `make qa` green in CI on the pull request
+- [x] VER-01 `make qa` green in CI on the pull request (2026-12-05 11:30)
 - [ ] VER-02 Pull request review resolved and merged with `--no-ff`
 
 ### Definition of Done (DOD)
