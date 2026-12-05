@@ -13,7 +13,7 @@ final class CannotSellProduct extends VendingMachineException
     public static function becauseSelectorIsUnknown(Selector $selector): self
     {
         return new self(
-            sprintf('The machine has no product under the selector %s.', $selector->code()),
+            sprintf('The machine has no product under the selector %s.', $selector->describe()),
             'SELECTOR_IS_UNKNOWN',
             ['selector' => $selector->code()],
         );
@@ -22,7 +22,7 @@ final class CannotSellProduct extends VendingMachineException
     public static function becauseProductIsSoldOut(Selector $selector): self
     {
         return new self(
-            sprintf('The product %s is sold out.', $selector->code()),
+            sprintf('The product %s is sold out.', $selector->describe()),
             'PRODUCT_IS_SOLD_OUT',
             ['selector' => $selector->code()],
         );
@@ -31,7 +31,7 @@ final class CannotSellProduct extends VendingMachineException
     public static function becauseFundsAreInsufficient(Money $balance, Money $price): self
     {
         return new self(
-            sprintf('A balance of %d minor units does not cover the price of %d.', $balance->minorUnits(), $price->minorUnits()),
+            sprintf('A balance of %s does not cover the price of %s.', $balance->describe(), $price->describe()),
             'FUNDS_ARE_INSUFFICIENT',
             ['balance' => $balance->minorUnits(), 'price' => $price->minorUnits()],
         );
@@ -40,7 +40,7 @@ final class CannotSellProduct extends VendingMachineException
     public static function becauseExactChangeIsUnavailable(Money $changeDue): self
     {
         return new self(
-            sprintf('The machine cannot make exact change of %d minor units.', $changeDue->minorUnits()),
+            sprintf('The machine cannot make exact change of %s.', $changeDue->describe()),
             'EXACT_CHANGE_IS_UNAVAILABLE',
             ['changeDue' => $changeDue->minorUnits()],
         );
@@ -50,9 +50,9 @@ final class CannotSellProduct extends VendingMachineException
     {
         return new self(
             sprintf(
-                'The proposed change of %d minor units is not an available way to pay %d.',
-                $proposedChange->total()->minorUnits(),
-                $changeDue->minorUnits(),
+                'The proposed change of %s is not an available way to pay %s.',
+                $proposedChange->total()->describe(),
+                $changeDue->describe(),
             ),
             'PROPOSED_CHANGE_IS_INVALID',
             ['changeDue' => $changeDue->minorUnits(), 'proposedChange' => $proposedChange->total()->minorUnits()],

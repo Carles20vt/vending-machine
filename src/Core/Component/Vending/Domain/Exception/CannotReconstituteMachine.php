@@ -16,7 +16,7 @@ final class CannotReconstituteMachine extends VendingMachineException
     public static function becauseCoinHasNoTube(Coin $coin): self
     {
         return new self(
-            sprintf('The coin of %d minor units can be dispensed as change but has no coin tube.', $coin->minorUnits()),
+            sprintf('The coin of %s can be dispensed as change but has no coin tube.', $coin->describe()),
             'COIN_HAS_NO_TUBE',
             ['coin' => $coin->minorUnits()],
         );
@@ -25,7 +25,7 @@ final class CannotReconstituteMachine extends VendingMachineException
     public static function becauseCoinIsNotDispensable(Coin $coin): self
     {
         return new self(
-            sprintf('The coin of %d minor units has a tube but the coin set does not dispense it as change.', $coin->minorUnits()),
+            sprintf('The coin of %s has a tube but the coin set does not dispense it as change.', $coin->describe()),
             'COIN_IS_NOT_DISPENSABLE',
             ['coin' => $coin->minorUnits()],
         );
@@ -39,7 +39,7 @@ final class CannotReconstituteMachine extends VendingMachineException
     public static function becauseInsertedCoinIsNotAccepted(Coin $coin): self
     {
         return new self(
-            sprintf('An inserted coin of %d minor units is not in the coin set.', $coin->minorUnits()),
+            sprintf('An inserted coin of %s is not in the coin set.', $coin->describe()),
             'COIN_DENOMINATION_IS_NOT_ACCEPTED',
             ['coin' => $coin->minorUnits()],
         );
@@ -48,7 +48,7 @@ final class CannotReconstituteMachine extends VendingMachineException
     public static function becauseBalanceExceedsMaximum(Money $balance, Money $maximumBalance): self
     {
         return new self(
-            sprintf('A balance of %d minor units is above the maximum of %d.', $balance->minorUnits(), $maximumBalance->minorUnits()),
+            sprintf('A balance of %s is above the maximum of %s.', $balance->describe(), $maximumBalance->describe()),
             'BALANCE_EXCEEDS_MAXIMUM',
             ['balance' => $balance->minorUnits(), 'maximumBalance' => $maximumBalance->minorUnits()],
         );

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Core\Component\Vending\Domain\Machine;
 
 use App\Core\Component\Vending\Domain\Exception\CannotFindMachine;
+use App\Core\Component\Vending\Domain\Exception\CannotLoadMachine;
 use App\Core\Component\Vending\Domain\Exception\CannotSaveMachine;
 use App\Core\Component\Vending\Domain\Machine\MachineId;
 use PHPUnit\Framework\Attributes\Group;
@@ -41,5 +42,21 @@ final class VendingMachineRepositoryExceptionsTest extends TestCase
 
         self::assertSame('MACHINE_ALREADY_EXISTS', $exception->errorCode());
         self::assertSame(['machineId' => 'machine-1'], $exception->context());
+    }
+
+    public function test_an_unreadable_stored_state_names_the_machine_and_the_reason(): void
+    {
+        $exception = CannotLoadMachine::becauseStoredStateIsUnreadable(MachineId::fromString('machine-1'), 'Syntax error');
+
+        self::assertSame('STORED_STATE_IS_UNREADABLE', $exception->errorCode());
+        self::assertSame(['machineId' => 'machine-1', 'reason' => 'Syntax error'], $exception->context());
+    }
+
+    public function test_an_unavailable_storage_names_the_machine_and_the_reason(): void
+    {
+        $exception = CannotSaveMachine::becauseStorageIsUnavailable(MachineId::fromString('machine-1'), 'Permission denied');
+
+        self::assertSame('STORAGE_IS_UNAVAILABLE', $exception->errorCode());
+        self::assertSame(['machineId' => 'machine-1', 'reason' => 'Permission denied'], $exception->context());
     }
 }

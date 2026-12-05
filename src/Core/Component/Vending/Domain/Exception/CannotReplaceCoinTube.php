@@ -11,7 +11,7 @@ final class CannotReplaceCoinTube extends VendingMachineException
     public static function becauseCoinHasNoTube(Coin $coin): self
     {
         return new self(
-            sprintf('There is no coin tube for coins of %d minor units to replace.', $coin->minorUnits()),
+            sprintf('There is no coin tube for coins of %s to replace.', $coin->describe()),
             'COIN_HAS_NO_TUBE',
             ['coin' => $coin->minorUnits()],
         );

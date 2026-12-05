@@ -14,15 +14,15 @@ The use cases follow command–query separation, so **commands return nothing** 
 Use **named exceptions**, organised by the action that failed.
 
 1. **Class name = the action that could not happen**: `CannotInsertCoin`, `CannotSellProduct`, `CannotServiceMachine`, `CannotFindMachine`, `CannotSaveMachine`, `CannotParseAction`.
-2. **Static named constructors start with `because…` and state the reason**: `CannotSellProduct::becauseProductIsSoldOut(Selector $selector)`, `CannotSellProduct::becauseFundsAreInsufficient(Money $balance, Money $price)`. Each constructor builds its own message and exposes the facts behind it through `context()`, a map of scalars that any adapter can log or serialise.
+2. **Static named constructors start with `because…` and state the reason**: `CannotSellProduct::becauseProductIsSoldOut(Selector $selector)`, `CannotSellProduct::becauseFundsAreInsufficient(Money $balance, Money $price)`. Each constructor builds its own message and exposes the facts behind it through `context()`, a map of scalars that any adapter can log or serialise. Messages write value objects with `describe()` (`1.50`, not `150`); `context()` keeps machine-readable values (minor units).
 3. **Each reason has a stable error code** (`errorCode()`), so the console adapter, and later an HTTP adapter (409, 422…), can translate it without depending on message text. The code names the **reason, not the action**, because the class already names the action: the same reason has the same code wherever it happens (`SELECTOR_IS_UNKNOWN` for a sale and for a service).
 4. **Ownership by layer:**
 
    | Layer | Exceptions |
    |---|---|
    | Domain | business rule refusals, under an abstract `VendingMachineException` (extends `\DomainException`); invalid value objects (`CannotCreateMoney`); and the repository contract (`CannotFindMachine`, `CannotSaveMachine::becauseItWasModifiedConcurrently | becauseItAlreadyExists`), because the repository interface lives in the Domain (ADR 0001) |
-   | Infrastructure | technical failures (I/O, network) wrapped into the port's exception, so the Core never sees storage details |
-   | Presentation | `CannotParseAction::becauseTokenIsNotRecognised`; unrecognised input never reaches the Core |
+   | Infrastructure | technical failures (I/O, unreadable files) wrapped into the port's named exceptions, `CannotLoadMachine::becauseStoredStateIsUnreadable` and `CannotSaveMachine::becauseStorageIsUnavailable`, so the Core never sees storage details |
+   | Presentation | `CannotParseAction::becauseTokenIsNotRecognised`, so unrecognised input never reaches the Core; and the console's usage errors, `CannotUseMachine::becauseItHasNoPreset` and `CannotRunSequence::becauseSequenceIsEmpty`. They extend `VendingMachineException`, so one presenter handles every refusal |
 
 5. **Validate, then mutate.** The aggregate checks every invariant before changing any state. A thrown exception therefore leaves it untouched, which guarantees the atomic sale of BR-14.
 6. **One translation point.** Only the outermost adapter catches exceptions and turns them into output. `\Throwable` is never caught in the Core.

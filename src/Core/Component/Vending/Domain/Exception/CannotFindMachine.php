@@ -11,7 +11,7 @@ final class CannotFindMachine extends VendingMachineException
     public static function becauseItDoesNotExist(MachineId $machineId): self
     {
         return new self(
-            sprintf('There is no machine with the id %s.', $machineId->toString()),
+            sprintf('There is no machine with the id %s.', $machineId->describe()),
             'MACHINE_DOES_NOT_EXIST',
             ['machineId' => $machineId->toString()],
         );

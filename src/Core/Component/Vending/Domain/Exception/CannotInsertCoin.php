@@ -12,7 +12,7 @@ final class CannotInsertCoin extends VendingMachineException
     public static function becauseDenominationIsNotAccepted(Coin $coin): self
     {
         return new self(
-            sprintf('The machine does not accept coins of %d minor units.', $coin->minorUnits()),
+            sprintf('The machine does not accept coins of %s.', $coin->describe()),
             'COIN_DENOMINATION_IS_NOT_ACCEPTED',
             ['coin' => $coin->minorUnits()],
         );
@@ -22,10 +22,10 @@ final class CannotInsertCoin extends VendingMachineException
     {
         return new self(
             sprintf(
-                'A coin of %d minor units would raise the balance of %d above the maximum of %d.',
-                $coin->minorUnits(),
-                $balance->minorUnits(),
-                $maximumBalance->minorUnits(),
+                'A coin of %s would raise the balance of %s above the maximum of %s.',
+                $coin->describe(),
+                $balance->describe(),
+                $maximumBalance->describe(),
             ),
             'MAXIMUM_BALANCE_WOULD_BE_EXCEEDED',
             ['coin' => $coin->minorUnits(), 'balance' => $balance->minorUnits(), 'maximumBalance' => $maximumBalance->minorUnits()],

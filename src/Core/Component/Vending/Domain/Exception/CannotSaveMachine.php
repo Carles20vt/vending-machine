@@ -11,7 +11,7 @@ final class CannotSaveMachine extends VendingMachineException
     public static function becauseItAlreadyExists(MachineId $machineId): self
     {
         return new self(
-            sprintf('A machine with the id %s already exists.', $machineId->toString()),
+            sprintf('A machine with the id %s already exists.', $machineId->describe()),
             'MACHINE_ALREADY_EXISTS',
             ['machineId' => $machineId->toString()],
         );
@@ -22,12 +22,21 @@ final class CannotSaveMachine extends VendingMachineException
         return new self(
             sprintf(
                 'The machine %s was loaded at version %d but is stored at version %d.',
-                $machineId->toString(),
+                $machineId->describe(),
                 $loadedVersion,
                 $storedVersion,
             ),
             'MACHINE_WAS_MODIFIED_CONCURRENTLY',
             ['machineId' => $machineId->toString(), 'loadedVersion' => $loadedVersion, 'storedVersion' => $storedVersion],
+        );
+    }
+
+    public static function becauseStorageIsUnavailable(MachineId $machineId, string $reason): self
+    {
+        return new self(
+            sprintf('The machine %s cannot be stored: %s', $machineId->describe(), $reason),
+            'STORAGE_IS_UNAVAILABLE',
+            ['machineId' => $machineId->toString(), 'reason' => $reason],
         );
     }
 }

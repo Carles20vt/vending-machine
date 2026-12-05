@@ -31,6 +31,14 @@ final readonly class Selector
         return $this->code;
     }
 
+    /**
+     * For messages and logs: the selector code ("WATER").
+     */
+    public function describe(): string
+    {
+        return $this->code;
+    }
+
     public function equals(self $other): bool
     {
         return $this->code === $other->code;

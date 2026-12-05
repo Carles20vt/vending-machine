@@ -1,0 +1,18 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use Symfony\Component\Console\Application;
+
+require dirname(__DIR__) . '/vendor/autoload.php';
+
+$stateDirectory = getenv('VENDING_STATE_DIR');
+if (false === $stateDirectory || '' === $stateDirectory) {
+    $stateDirectory = dirname(__DIR__) . '/var/state';
+}
+
+/** @var callable(string): Application $applicationFor */
+$applicationFor = require dirname(__DIR__) . '/config/application.php';
+
+exit($applicationFor($stateDirectory)->run());
