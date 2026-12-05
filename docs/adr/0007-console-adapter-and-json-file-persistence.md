@@ -1,6 +1,6 @@
 # ADR 0007 — Console adapter and JSON file persistence
 
-- **Status:** accepted
+- **Status:** accepted; decision 7 superseded by ADR 0010; decision 8 superseded by ADR 0009
 - **Date:** 2026-12-05
 
 ## Context
