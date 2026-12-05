@@ -80,4 +80,21 @@ final class ConsoleExitCodeTest extends TestCase
             ['default' => new InstallMachine('default', [], [], [], 0)],
         );
     }
+
+    public function test_a_rethrown_failure_writes_nothing_to_standard_error(): void
+    {
+        $refusal = CannotInstallMachine::becauseMaximumBalanceIsNotPositive();
+        $run = new CommandTester(self::runCommandFailingWith($refusal));
+        $status = new CommandTester(self::statusCommandFailingWith($refusal));
+
+        foreach ([[$run, ['sequence' => '1']], [$status, []]] as [$tester, $input]) {
+            try {
+                $tester->execute($input, ['capture_stderr_separately' => true]);
+                self::fail('The failure was expected to propagate.');
+            } catch (CannotInstallMachine) {
+                self::assertSame('', $tester->getErrorOutput());
+                self::assertSame('', $tester->getDisplay());
+            }
+        }
+    }
 }
