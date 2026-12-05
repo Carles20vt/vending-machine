@@ -26,6 +26,16 @@ key: VM-6
   - A mutation is recorded as evidence; phpstan-phpunit's `dataProviderData` is turned on (AR-08).
   - Plan approved.
 
+### Revision 2 — 2026-12-05 13:18
+
+- **Requested:** pull request review (APPROVE WITH CHANGES, 0 🛑 · 2 ⚠️ · 3 💡). PRR-01 to PRR-05 accepted.
+- **Result:**
+  - The mutation evidence gives both PHPStan counts, before and after `dataProviderData` (PRR-01).
+  - ADR 0008 and Q5 say what a wrong factory key really does: a key that is not a command never fails; a command without its handler fails at its first dispatch (PRR-02).
+  - ADR 0006's decision 1 is back to its original text; only its status line changed. Both statuses use the template's forms, and the template gains the superseding side (PRR-03).
+  - `Command`'s docblock cites ADR 0002 and 0006 for what a command returns (PRR-04).
+  - DOD-01 and CMD-02 evidence say exactly what the grep prints and which files changed (PRR-05).
+
 ## Table of Contents
 
 1. Description · 2. Relevant Facts · 3. Implementation Nuances · 4. Plan of Action · 5. Implementation Checklist
@@ -73,7 +83,7 @@ Option A of the proposal was chosen: a marker interface `Command` in `Core/Port`
 - **Q2 → accepted, made precise (AR-06).** ADR 0008 supersedes decision 1 of ADR 0006. ADR 0006's status: "accepted; decision 1 superseded by ADR 0008"; the template lists that form. ADR 0008 argues the location: the port lives in `Port`, which may use only `SharedKernel`, so the type cannot live in `Application`; and it states that Messenger routes by interface too (AR-05). `architecture.md` names `Command` and `Query` in the `Port` box.
 - **Q3 → accepted.** `commandFor(): Command`.
 - **Q4 → changed (AR-02).** Red: the port, `MessengerCommandBus` and `RecordingCommandBus` take `Command`; PHPStan, PHPUnit and Behat fail. Green: the five commands and `SampleCommand` implement `Command`, and every other signature follows.
-- **Q5 → changed (AR-03, AR-08).** No new test. What guards it: PHP throws a `TypeError` at the port for anything that is not a `Command`; PHPStan reports a non-command at any typed call site; `dataProviderData` makes PHPStan check provider rows against the `Command` parameters. PHPStan does not check the factory arguments in `config/services.php`; a wrong key there fails at the first dispatch, which `VendingProcessSmokeTest` and Behat exercise. Mutation evidence: dropping `implements Command` from `ServiceMachine` fails PHPStan and the suite.
+- **Q5 → changed (AR-03, AR-08).** No new test. What guards it: PHP throws a `TypeError` at the port for anything that is not a `Command`; PHPStan reports a non-command at any typed call site; `dataProviderData` makes PHPStan check provider rows against the `Command` parameters. PHPStan does not check the factory arguments in `config/services.php`: a key that is not a command is dead configuration and never fails; a command left without its handler fails at its first dispatch, which `VendingProcessSmokeTest` and Behat exercise (PRR-02). Mutation evidence: dropping `implements Command` from `ServiceMachine` fails PHPStan and the suite.
 - **Q6 → accepted, extended (AR-01, AR-07).** Every site in the inventory, plus `class-string<Query<*>>` and `class-string<DomainEvent>` for the other two maps.
 
 ## Plan of Action
@@ -104,17 +114,24 @@ Option A of the proposal was chosen: a marker interface `Command` in `Core/Port`
 
 ### Command type (CMD)
 - [x] CMD-01 Red: the port and its two implementations take `Command`; PHPStan, PHPUnit and Behat fail (Q4, AR-02) (2026-12-05 12:58) — PHPStan 18 errors, PHPUnit 41 tests and Behat 21 scenarios failing (`35f7669`)
-- [x] CMD-02 Green: the five commands and `SampleCommand` implement `Command`; factory, parser, `RunCommand`, `VendingApplication` follow (Q1, Q3, Q5, AR-04, AR-07) (2026-12-05 12:59)
+- [x] CMD-02 Green: the five commands and `SampleCommand` implement `Command`; factory, parser and `RunCommand` follow (`VendingApplication` needed no edit) (Q1, Q3, Q5, AR-04, AR-07) (2026-12-05 12:59)
 - [x] CMD-03 The other `object` in tests and provider docblocks replaced; `dataProviderData` on (Q6, AR-01, AR-08) (2026-12-05 12:59)
 
 ### Documentation (DOC)
 - [x] DOC-01 ADR 0008, ADR 0006 status, template, index, `architecture.md` (Q2, AR-05, AR-06) (2026-12-05 13:00)
 - [x] DOC-02 README (seven iterations), `process.md` VM-6 row, `architecture.md` if needed; VM-5 plan VER-02 marked (2026-12-05 13:00)
 
+### Pull Request Review Items (PRR)
+- [x] PRR-01 Mutation evidence with both PHPStan counts (2026-12-05 13:18)
+- [x] PRR-02 What a wrong factory key does, stated truly (2026-12-05 13:18)
+- [x] PRR-03 ADR 0006 body untouched; statuses in the template's forms (2026-12-05 13:18)
+- [x] PRR-04 `Command` docblock cites the right ADRs (2026-12-05 13:18)
+- [x] PRR-05 DOD-01 and CMD-02 evidence exact (2026-12-05 13:18)
+
 ### Verification & Closure (VER)
 - [ ] VER-01 `make qa` and `make prod-check` green in CI on the pull request
 - [ ] VER-02 Pull request review resolved and merged with `--no-ff`
 
 ### Definition of Done (DOD)
-- [x] DOD-01 `grep -rnw object src tests` finds no parameter or return type standing for a command (2026-12-05 13:00) — only error messages and the templated Behat helper `service()` remain
-- [x] DOD-02 Mutation recorded: no `implements Command` on `ServiceMachine` fails PHPStan and the suite (AR-08). No test changed its assertions; `tools/control-flow-scan.php` still reports 0 breaches (2026-12-05 13:00) — 6 PHPStan errors, 6 PHPUnit errors, 8 Behat scenarios failing; the scan reports 314 functions and closures, 0 breaches; the only test edits are types
+- [x] DOD-01 `grep -rnw object src tests` finds no parameter or return type standing for a command (2026-12-05 13:00) — the grep prints seven lines, none a command: a comment in `MachineStatusView`, three error messages, two `@template … of object` bounds and the templated Behat helper `service()`
+- [x] DOD-02 Mutation recorded: no `implements Command` on `ServiceMachine` fails PHPStan and the suite (AR-08). No test changed its assertions; `tools/control-flow-scan.php` still reports 0 breaches (2026-12-05 13:00) — 6 PHPStan errors at CMD-02, 12 since CMD-03 turned on `dataProviderData` (4 provider rows and their parameters), 6 PHPUnit errors, 8 Behat scenarios failing; the scan reports 314 functions and closures, 0 breaches; the only test edits are types
