@@ -54,7 +54,7 @@ final class DbalVendingMachineRepository implements VendingMachineRepository
         try {
             $row = $this->connection()->fetchAssociative('SELECT version, state FROM vending_machines WHERE id = ?', [$machineId->toString()]);
         } catch (DatabaseFailure $problem) {
-            throw CannotLoadMachine::becauseStoredStateIsUnreadable($machineId, $problem->getMessage());
+            throw CannotLoadMachine::becauseStorageIsUnavailable($machineId, $problem->getMessage());
         }
         if (false === $row) {
             throw CannotFindMachine::becauseItDoesNotExist($machineId);
@@ -177,6 +177,8 @@ final class DbalVendingMachineRepository implements VendingMachineRepository
         $parameters['driverOptions'] = [PDO::ATTR_TIMEOUT => $this->busyTimeoutSeconds];
         $sqliteFile = $parameters['path'] ?? null;
         if (is_string($sqliteFile)) {
+            // Silenced: if the directory cannot be created, opening the file
+            // fails next and that failure is the one reported.
             @mkdir(dirname($sqliteFile), 0o775, true);
         }
         $connection = DriverManager::getConnection($parameters);
