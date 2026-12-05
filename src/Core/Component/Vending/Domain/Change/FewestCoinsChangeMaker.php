@@ -36,29 +36,7 @@ final readonly class FewestCoinsChangeMaker implements ChangeMaker
         $coinsTakenAt = [];
 
         foreach ($usableCoins as $coinIndex => $coin) {
-            $value = $coin->minorUnits();
-            $stock = $availableCoins->countOf($coin);
-            $fewestWithThisCoin = $fewestCoinsFor;
-            $coinsTakenAt[$coinIndex] = array_fill(0, $amountDue + 1, 0);
-
-            for ($partialAmount = 1; $partialAmount <= $amountDue; ++$partialAmount) {
-                $maximumTaken = min($stock, intdiv($partialAmount, $value));
-                // From the most units of this (larger) coin down: on a tie, the larger coin wins.
-                for ($taken = $maximumTaken; $taken >= 1; --$taken) {
-                    $coinsForTheRest = $fewestCoinsFor[$partialAmount - $taken * $value];
-                    if (null === $coinsForTheRest) {
-                        continue;
-                    }
-                    $candidate = $coinsForTheRest + $taken;
-                    $currentBest = $fewestWithThisCoin[$partialAmount];
-                    if (null === $currentBest || $candidate < $currentBest
-                        || ($candidate === $currentBest && $taken > $coinsTakenAt[$coinIndex][$partialAmount])) {
-                        $fewestWithThisCoin[$partialAmount] = $candidate;
-                        $coinsTakenAt[$coinIndex][$partialAmount] = $taken;
-                    }
-                }
-            }
-            $fewestCoinsFor = $fewestWithThisCoin;
+            [$fewestCoinsFor, $coinsTakenAt[$coinIndex]] = $this->fewestCoinsTableWith($coin, $availableCoins->countOf($coin), $fewestCoinsFor);
         }
 
         if (null === $fewestCoinsFor[$amountDue]) {
@@ -66,6 +44,62 @@ final readonly class FewestCoinsChangeMaker implements ChangeMaker
         }
 
         return $this->changeFromChoices($usableCoins, $coinsTakenAt, $amountDue);
+    }
+
+    /**
+     * The shortest way to pay every partial amount once this coin may be used,
+     * and how many of it each way takes. Reads only the previous table.
+     *
+     * @param list<int|null> $previousTable
+     *
+     * @return array{list<int|null>, list<int>}
+     */
+    private function fewestCoinsTableWith(Coin $coin, int $stock, array $previousTable): array
+    {
+        $fewestWithThisCoin = $previousTable;
+        $coinsTaken = array_fill(0, count($previousTable), 0);
+        for ($partialAmount = 1; $partialAmount < count($previousTable); ++$partialAmount) {
+            [$fewestWithThisCoin[$partialAmount], $coinsTaken[$partialAmount]] = $this->fewestCoinsToPay($partialAmount, $coin, $stock, $previousTable);
+        }
+
+        return [$fewestWithThisCoin, $coinsTaken];
+    }
+
+    /**
+     * The fewest coins that pay one partial amount, and how many of this coin
+     * they take; null when no combination pays it.
+     *
+     * @param list<int|null> $previousTable
+     *
+     * @return array{int|null, int}
+     */
+    private function fewestCoinsToPay(int $partialAmount, Coin $coin, int $stock, array $previousTable): array
+    {
+        $value = $coin->minorUnits();
+        $fewestCoins = $previousTable[$partialAmount];
+        $coinsTaken = 0;
+        // From the most units of this (larger) coin down: on a tie, the larger coin wins.
+        for ($taken = min($stock, intdiv($partialAmount, $value)); $taken >= 1; --$taken) {
+            $coinsForTheRest = $previousTable[$partialAmount - $taken * $value];
+            if (null === $coinsForTheRest) {
+                continue;
+            }
+            $candidate = $coinsForTheRest + $taken;
+            if (!self::isShorterOrEquallyShortWithLargerCoins($candidate, $taken, $fewestCoins, $coinsTaken)) {
+                continue;
+            }
+            $fewestCoins = $candidate;
+            $coinsTaken = $taken;
+        }
+
+        return [$fewestCoins, $coinsTaken];
+    }
+
+    private static function isShorterOrEquallyShortWithLargerCoins(int $candidate, int $taken, ?int $fewestCoins, int $coinsTaken): bool
+    {
+        return null === $fewestCoins
+            || $candidate < $fewestCoins
+            || ($candidate === $fewestCoins && $taken > $coinsTaken);
     }
 
     /**
