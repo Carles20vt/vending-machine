@@ -68,4 +68,26 @@ final class ActionParserTest extends TestCase
             self::assertSame(['token' => trim($token)], $refusal->context());
         }
     }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function servicesSettingATargetTwice(): iterable
+    {
+        yield 'a slot' => ['SERVICE WATER=3 WATER=7', 'WATER'];
+        yield 'a slot in another case' => ['service water=3 Water=7', 'WATER'];
+        yield 'a coin tube written two ways' => ['SERVICE 0.10=5 0.1=6', '0.1'];
+    }
+
+    #[DataProvider('servicesSettingATargetTwice')]
+    public function test_a_service_that_sets_the_same_target_twice_is_refused(string $token, string $target): void
+    {
+        try {
+            new ActionParser()->commandFor($token, 'machine-1');
+            self::fail('The service was expected to be refused.');
+        } catch (CannotParseAction $refusal) {
+            self::assertSame('SERVICE_TARGET_IS_REPEATED', $refusal->errorCode());
+            self::assertSame(['token' => $token, 'target' => $target], $refusal->context());
+        }
+    }
 }
