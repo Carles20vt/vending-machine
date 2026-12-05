@@ -59,4 +59,13 @@ final class VendingMachineRepositoryExceptionsTest extends TestCase
         self::assertSame('STORAGE_IS_UNAVAILABLE', $exception->errorCode());
         self::assertSame(['machineId' => 'machine-1', 'reason' => 'Permission denied'], $exception->context());
     }
+
+    public function test_a_storage_unavailable_on_load_has_the_same_code_as_on_save(): void
+    {
+        $exception = CannotLoadMachine::becauseStorageIsUnavailable(MachineId::fromString('machine-1'), 'unable to open database file');
+
+        self::assertSame('STORAGE_IS_UNAVAILABLE', $exception->errorCode());
+        self::assertSame('The machine machine-1 cannot be loaded: unable to open database file', $exception->getMessage());
+        self::assertSame(['machineId' => 'machine-1', 'reason' => 'unable to open database file'], $exception->context());
+    }
 }

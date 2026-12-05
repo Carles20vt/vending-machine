@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Infrastructure\Persistence\Dbal;
 
+use App\Core\Component\Vending\Domain\Exception\CannotLoadMachine;
 use App\Core\Component\Vending\Domain\Exception\CannotSaveMachine;
 use App\Core\Component\Vending\Domain\Machine\MachineId;
 use App\Core\Component\Vending\Domain\Machine\VendingMachineRepository;
@@ -63,6 +64,26 @@ final class DbalVendingMachineRepositoryTest extends VendingMachineRepositoryCon
             self::assertLessThan(3.0, microtime(true) - $startedAt, 'The save waits the busy timeout, not the driver default.');
         } finally {
             $otherWriter->exec('ROLLBACK');
+        }
+    }
+
+    public function test_a_database_that_cannot_be_opened_is_unavailable_storage_for_both_reads_and_saves(): void
+    {
+        touch($this->stateDirectory . '-file');
+        $repository = new DbalVendingMachineRepository('pdo-sqlite:///' . $this->stateDirectory . '-file/vending.sqlite');
+
+        try {
+            foreach ([static fn() => $repository->get(MachineId::fromString('machine-1')), static fn() => $repository->save(VendingMachineMother::installed())] as $operation) {
+                try {
+                    $operation();
+                    self::fail('The operation should report the storage as unavailable.');
+                } catch (CannotLoadMachine|CannotSaveMachine $failure) {
+                    self::assertSame('STORAGE_IS_UNAVAILABLE', $failure->errorCode());
+                    self::assertStringContainsString('unable to open database file', $failure->getMessage());
+                }
+            }
+        } finally {
+            unlink($this->stateDirectory . '-file');
         }
     }
 
