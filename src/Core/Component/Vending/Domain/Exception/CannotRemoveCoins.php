@@ -12,9 +12,9 @@ final class CannotRemoveCoins extends VendingMachineException
     {
         return new self(
             sprintf(
-                'Cannot remove %d coins worth %d minor units: they are not all in the collection.',
+                'Cannot remove %d coins worth %s: they are not all in the collection.',
                 $coinsToRemove->count(),
-                $coinsToRemove->total()->minorUnits(),
+                $coinsToRemove->total()->describe(),
             ),
             'COINS_ARE_NOT_IN_THE_COLLECTION',
             ['count' => $coinsToRemove->count(), 'totalMinorUnits' => $coinsToRemove->total()->minorUnits()],

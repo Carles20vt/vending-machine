@@ -43,6 +43,14 @@ final readonly class Coin
         return $this->value->minorUnits();
     }
 
+    /**
+     * For messages and logs: the coin's value ("0.25").
+     */
+    public function describe(): string
+    {
+        return $this->value->describe();
+    }
+
     public function equals(self $other): bool
     {
         return $this->value->equals($other->value);

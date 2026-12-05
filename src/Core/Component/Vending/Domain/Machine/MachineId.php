@@ -31,6 +31,14 @@ final readonly class MachineId
         return $this->value;
     }
 
+    /**
+     * For messages and logs: the id as it is ("default").
+     */
+    public function describe(): string
+    {
+        return $this->value;
+    }
+
     public function equals(self $other): bool
     {
         return $this->value === $other->value;

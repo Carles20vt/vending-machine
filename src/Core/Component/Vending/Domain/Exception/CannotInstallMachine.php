@@ -11,7 +11,7 @@ final class CannotInstallMachine extends VendingMachineException
     public static function becauseCoinHasNoTube(Coin $coin): self
     {
         return new self(
-            sprintf('The coin of %d minor units can be dispensed as change but has no coin tube.', $coin->minorUnits()),
+            sprintf('The coin of %s can be dispensed as change but has no coin tube.', $coin->describe()),
             'COIN_HAS_NO_TUBE',
             ['coin' => $coin->minorUnits()],
         );
@@ -20,7 +20,7 @@ final class CannotInstallMachine extends VendingMachineException
     public static function becauseCoinIsNotDispensable(Coin $coin): self
     {
         return new self(
-            sprintf('The coin of %d minor units has a tube but the coin set does not dispense it as change.', $coin->minorUnits()),
+            sprintf('The coin of %s has a tube but the coin set does not dispense it as change.', $coin->describe()),
             'COIN_IS_NOT_DISPENSABLE',
             ['coin' => $coin->minorUnits()],
         );

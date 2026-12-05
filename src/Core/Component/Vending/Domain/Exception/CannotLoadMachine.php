@@ -15,7 +15,7 @@ final class CannotLoadMachine extends VendingMachineException
     public static function becauseStoredStateIsUnreadable(MachineId $machineId, string $reason): self
     {
         return new self(
-            sprintf('The stored state of the machine %s cannot be read: %s', $machineId->toString(), $reason),
+            sprintf('The stored state of the machine %s cannot be read: %s', $machineId->describe(), $reason),
             'STORED_STATE_IS_UNREADABLE',
             ['machineId' => $machineId->toString(), 'reason' => $reason],
         );

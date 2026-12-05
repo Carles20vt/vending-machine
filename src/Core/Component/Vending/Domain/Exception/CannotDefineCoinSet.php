@@ -16,7 +16,7 @@ final class CannotDefineCoinSet extends VendingMachineException
     public static function becauseDenominationIsRepeated(Coin $coin): self
     {
         return new self(
-            sprintf('The denomination of %d minor units appears more than once.', $coin->minorUnits()),
+            sprintf('The denomination of %s appears more than once.', $coin->describe()),
             'COIN_SET_DENOMINATION_IS_REPEATED',
             ['coin' => $coin->minorUnits()],
         );

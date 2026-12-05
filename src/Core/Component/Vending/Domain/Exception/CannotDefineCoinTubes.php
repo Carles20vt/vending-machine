@@ -11,7 +11,7 @@ final class CannotDefineCoinTubes extends VendingMachineException
     public static function becauseCoinHasMoreThanOneTube(Coin $coin): self
     {
         return new self(
-            sprintf('The coin of %d minor units has more than one tube.', $coin->minorUnits()),
+            sprintf('The coin of %s has more than one tube.', $coin->describe()),
             'COIN_TUBES_COIN_IS_REPEATED',
             ['coin' => $coin->minorUnits()],
         );

@@ -34,6 +34,15 @@ final readonly class Money
         return $this->minorUnits;
     }
 
+    /**
+     * For messages and logs: units with two decimals ("1.50", "0.05"). The
+     * console has its own notation (AmountNotation); this one never changes with it.
+     */
+    public function describe(): string
+    {
+        return sprintf('%d.%02d', intdiv($this->minorUnits, 100), $this->minorUnits % 100);
+    }
+
     public function add(self $other): self
     {
         return new self($this->minorUnits + $other->minorUnits);
