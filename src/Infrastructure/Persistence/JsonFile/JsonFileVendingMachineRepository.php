@@ -80,6 +80,8 @@ final readonly class JsonFileVendingMachineRepository implements VendingMachineR
     /**
      * The same rules as every repository (VendingMachineRepository): version 0
      * is a new machine, any other must match the stored version.
+     *
+     * @throws CannotFindMachine|CannotLoadMachine|CannotSaveMachine
      */
     private function assertMachineCanBeSaved(VendingMachine $machine): void
     {
@@ -99,12 +101,17 @@ final readonly class JsonFileVendingMachineRepository implements VendingMachineR
     }
 
     /**
+     * Called under the exclusive lock, so one writer at a time owns the
+     * temporary file and a fixed name is enough.
+     *
      * @param array<string, mixed> $document
+     *
+     * @throws CannotSaveMachine
      */
     private function writeAtomically(MachineId $machineId, array $document): void
     {
-        $temporaryFile = $this->stateFileOf($machineId) . '.' . bin2hex(random_bytes(4)) . '.tmp';
-        $json = json_encode($document, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
+        $temporaryFile = $this->stateFileOf($machineId) . '.tmp';
+        $json = self::encoded($machineId, $document);
         error_clear_last();
         if (false === @file_put_contents($temporaryFile, $json . "\n")) {
             $reason = self::becauseOfLastError('the state cannot be written');
@@ -120,6 +127,23 @@ final readonly class JsonFileVendingMachineRepository implements VendingMachineR
         }
     }
 
+    /**
+     * @param array<string, mixed> $document
+     *
+     * @throws CannotSaveMachine
+     */
+    private static function encoded(MachineId $machineId, array $document): string
+    {
+        try {
+            return json_encode($document, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
+        } catch (JsonException $problem) {
+            throw CannotSaveMachine::becauseStorageIsUnavailable($machineId, 'the state cannot be encoded: ' . $problem->getMessage());
+        }
+    }
+
+    /**
+     * @throws CannotSaveMachine
+     */
     private function ensureStateDirectoryExists(MachineId $machineId): void
     {
         error_clear_last();

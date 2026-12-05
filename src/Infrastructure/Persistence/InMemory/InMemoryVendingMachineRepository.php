@@ -25,7 +25,7 @@ final class InMemoryVendingMachineRepository implements VendingMachineRepository
         $snapshot = $this->snapshotsById[$machineId->toString()]
             ?? throw CannotFindMachine::becauseItDoesNotExist($machineId);
 
-        return self::copyOf($snapshot, $snapshot->version());
+        return self::asStored($snapshot, $snapshot->version());
     }
 
     public function save(VendingMachine $machine): void
@@ -45,13 +45,16 @@ final class InMemoryVendingMachineRepository implements VendingMachineRepository
             throw CannotSaveMachine::becauseItWasModifiedConcurrently($machine->id(), $machine->version(), $storedVersion);
         }
 
-        $this->snapshotsById[$machine->id()->toString()] = self::copyOf($machine, $machine->version() + 1);
+        $this->snapshotsById[$machine->id()->toString()] = self::asStored($machine, $machine->version() + 1);
     }
 
     /**
-     * The state is made of immutable value objects, so sharing them is safe.
+     * The in-memory equivalent of writing the state and reading it back: the
+     * stored machine shares nothing mutable with the caller's, and keeps no
+     * pending events, as a machine loaded from any store. The state is made
+     * of immutable value objects, so those are shared safely.
      */
-    private static function copyOf(VendingMachine $machine, int $version): VendingMachine
+    private static function asStored(VendingMachine $machine, int $version): VendingMachine
     {
         return VendingMachine::reconstitute(
             $machine->id(),
