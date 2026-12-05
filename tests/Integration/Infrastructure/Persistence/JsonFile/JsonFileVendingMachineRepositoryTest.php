@@ -69,6 +69,30 @@ final class JsonFileVendingMachineRepositoryTest extends VendingMachineRepositor
         $second->save($loadedBySecond);
     }
 
+    #[Group('AC-15')]
+    public function test_two_processes_saving_the_same_machine_lose_no_update(): void
+    {
+        $this->emptyRepository()->save(VendingMachineMother::installed());
+        $coinsPerProcess = 40;
+
+        $processes = [];
+        foreach ([1, 2] as $process) {
+            $processes[] = proc_open(
+                [PHP_BINARY, __DIR__ . '/insert-coins-concurrently.php', $this->stateDirectory, (string) $coinsPerProcess],
+                [],
+                $pipes,
+            );
+        }
+        foreach ($processes as $process) {
+            self::assertIsResource($process);
+            self::assertSame(0, proc_close($process));
+        }
+
+        $machine = $this->emptyRepository()->get(MachineId::fromString('machine-1'));
+        self::assertSame(2 * $coinsPerProcess * 5, $machine->balance()->minorUnits());
+        self::assertSame(1 + 2 * $coinsPerProcess, $machine->version());
+    }
+
     public function test_a_corrupt_file_cannot_be_loaded(): void
     {
         mkdir($this->stateDirectory);
