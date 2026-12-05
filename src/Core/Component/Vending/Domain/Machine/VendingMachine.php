@@ -22,6 +22,7 @@ use App\Core\Component\Vending\Domain\Exception\CannotServiceMachine;
 use App\Core\Component\Vending\Domain\Money\Money;
 use App\Core\Component\Vending\Domain\Product\Inventory;
 use App\Core\Component\Vending\Domain\Product\Selector;
+use App\Core\Component\Vending\Domain\Product\SlotIsSoldOut;
 use App\Core\SharedKernel\AggregateRoot;
 
 /**
@@ -120,7 +121,7 @@ final class VendingMachine extends AggregateRoot
     {
         $slot = $this->inventory->findSlotFor($selector)
             ?? throw CannotSellProduct::becauseSelectorIsUnknown($selector);
-        if ($slot->isEmpty()) {
+        if (new SlotIsSoldOut()->isSatisfiedBy($slot)) {
             throw CannotSellProduct::becauseProductIsSoldOut($selector);
         }
         $price = $slot->product()->price();
