@@ -115,10 +115,11 @@ No business rule changes. The developer walked through the code after VM-6 and d
 - [x] PRE-03 Plan approved (Revision 1) (2026-12-05 15:00)
 
 ### Phase 1 — IDE findings, B2, version rule
-- [ ] IDE-01 Domain: A2, A6, A8
-- [ ] IDE-02 Infrastructure: A3, A4 (failing test first for the encoding translation), B2
-- [ ] IDE-03 Presentation and tests: A5, A12, A13–A16
-- [ ] RUL-01 Unit tests of the version rule (red), the rule (green); JSON and in-memory adapters throw what it returns (Q5, A7)
+- [x] IDE-01 Domain: A2, A6, A8
+- [x] IDE-02 Infrastructure: A3, A4 (failing test first for the encoding translation), B2
+- [x] IDE-03 Presentation and tests: A5, A12, A13–A16
+- [x] RUL-01 Unit tests of the version rule (red), the rule (green); JSON and in-memory adapters throw what it returns (Q5, A7)
+  - Phase 1 notes: the rule is `SaveRefusal::for(VendingMachine, ?int): CannotSaveMachine|CannotFindMachine|null`, with a sixth case (a machine loaded ahead of the stored version) found by mutation. A4 kept a fixed `<id>.json.tmp` name under the lock instead of `tempnam`. A5's weakened value guard is an equivalent mutant at the console (the give-back throws the same refusal), so the zero coin got a console test; a first attempt as a second AC-11 scenario broke the one-scenario-per-criterion rule and was committed red, then fixed (`df7be48`).
 
 ### Phase 2 — Relational store (DBAL)
 - [ ] DB-01 Contract, held-lock and two-process tests for the DBAL adapter (red) (Q2, Q7)
