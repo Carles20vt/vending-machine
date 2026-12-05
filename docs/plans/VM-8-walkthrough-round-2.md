@@ -86,7 +86,7 @@ Open questions, each with the recommended answer:
 
 ### Tests
 - Unit: the composition (`and`, `or`, `not`, nesting), `SlotIsSoldOut`, `Inventory::slotsSatisfying`.
-- Integration: the status handler's `soldOut` and `availableSelectors`; `VendingConsoleTest` for the two new status lines.
+- Integration: the status handler's `soldOut` and `selectorsInStock`; `VendingConsoleTest` for the two new status lines.
 - AC-04 (unit, Behat) unchanged and green.
 - `make prod-check` compares only the first line of `status`, so it is unchanged (AR-07).
 

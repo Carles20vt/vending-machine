@@ -37,6 +37,27 @@ flowchart LR
     repo --> dom
 ```
 
+## Where things are
+
+The folders follow the Explicit Architecture reference layout (`Core/Component/<Context>/{Application,Domain}`, `Core/Port`, `Core/SharedKernel`, `Infrastructure`, `Presentation`). Inside the Domain they group by concept (`Cash`, `Change`, `Coin`, `Machine`, `Money`, `Product`), except `Event` and `Exception`, which group by kind so every event and every named refusal can be read in one place. Inside the Application they group by CQRS role.
+
+| Concept | Where | Example |
+|---|---|---|
+| Use case | `Application/Command/*Handler`, `Application/Query/*Handler` | `SelectProductHandler`: load, act, save, publish. With CQRS a handler is the use case; there is no separate application service class, because each handler is a few lines. |
+| Command / query | `Application/Command`, `Application/Query` | `SelectProduct`, `GetMachineStatus` (with its view, `MachineStatusView`) |
+| Event subscriber | `Application/Subscriber` | `DispenseWhatLeavesTheMachine` |
+| Aggregate | `Domain/Machine` | `VendingMachine` |
+| Value objects | `Domain/{Money,Coin,Product,Cash}` | `Money`, `Coin`, `Slot`, `CoinTubes` |
+| Domain service | `Domain/Change` | `ChangeMaker` / `FewestCoinsChangeMaker` |
+| Domain rule shared by adapters | `Domain/Machine` | `SaveRefusal` (the version rule of every repository) |
+| Domain events, named refusals | `Domain/Event`, `Domain/Exception` | `ProductVended`, `CannotSellProduct` |
+| Ports | `Core/Port` (buses), `Application/Port` (`Dispenser`), `Domain/Machine` (`VendingMachineRepository`) | The repository interface lives beside the aggregate it stores (ADR 0001). |
+| Driven adapters | `Infrastructure/<tool>/<vendor>` | `Persistence/Dbal`, `Bus/Messenger` |
+| Driving adapters | `Presentation/Console` | `RunCommand`, `StatusCommand` |
+| Composition root | `bin/`, `config/` | `config/services.php` |
+
+**Why a `Component` level with one context.** `Vending` is the only bounded context today. The level keeps the reference layout and leaves room for a second context (payments, fleet) beside it without moving any code; Deptrac already reads components from it.
+
 ## A sale, end to end
 
 `bin/vending run "1, GET-WATER"` processes one token at a time. Commands return nothing (command–query separation); every change is recorded as a domain event, and the events for what leaves the machine reach the `Dispenser` port only after the machine is saved ([ADR 0005](adr/0005-domain-events-record-what-leaves-the-machine.md), [ADR 0006](adr/0006-lightweight-cqrs-with-three-buses.md)).
@@ -114,6 +135,7 @@ Every `bin/vending` call is a new process, and two can change the same machine a
 | PostgreSQL | `VENDING_DATABASE_URL=pdo-pgsql://…` and `pdo_pgsql` in the image; a `lock_timeout` in place of SQLite's busy timeout; schema changes through Doctrine Migrations | the Core, the adapter's SQL |
 | Reliable dispensing | store events with the machine (transactional outbox) and dispense from the outbox with retries | the aggregate, the events |
 | Asynchronous subscribers | a Messenger transport behind `EventBus` | the subscribers |
+| Service-person authentication | a role check in the driving adapter (an HTTP API would protect `SERVICE` by role); anyone at the console can service the machine today | the Core |
 | Retry on conflict | a command-bus middleware that reruns load–command–save a bounded number of times | the handlers |
 | Another coin set or catalogue | a preset in `config/machines.php` | all code |
 | Another bounded context (payments, fleet) | a new `Core/Component/<Context>` | the Vending component |
