@@ -145,6 +145,21 @@ final class DbalVendingMachineRepositoryTest extends VendingMachineRepositoryCon
         }
     }
 
+    public function test_a_stored_version_that_is_not_an_integer_is_an_unreadable_state_on_save_too(): void
+    {
+        $this->emptyRepository()->save(VendingMachineMother::installed());
+        $loaded = $this->emptyRepository()->get(MachineId::fromString('machine-1'));
+        new PDO('sqlite:' . $this->databaseFile())->exec("UPDATE vending_machines SET version = 'one'");
+
+        try {
+            $this->emptyRepository()->save($loaded);
+            self::fail('The stored version was expected to be unreadable.');
+        } catch (CannotLoadMachine $failure) {
+            self::assertSame('STORED_STATE_IS_UNREADABLE', $failure->errorCode());
+            self::assertStringContainsString('the stored version is not an integer', (string) $failure->context()['reason']);
+        }
+    }
+
     #[Group('AC-15')]
     public function test_two_processes_saving_the_same_machine_lose_no_update(): void
     {

@@ -76,8 +76,10 @@ final class DbalVendingMachineRepository implements VendingMachineRepository
     {
         try {
             $refusal = $this->refusalAfterWriting($machine);
-        } catch (DatabaseFailure|UnexpectedValueException $problem) {
+        } catch (DatabaseFailure $problem) {
             throw CannotSaveMachine::becauseStorageIsUnavailable($machine->id(), $problem->getMessage());
+        } catch (UnexpectedValueException $problem) {
+            throw CannotLoadMachine::becauseStoredStateIsUnreadable($machine->id(), $problem->getMessage());
         }
         if (null !== $refusal) {
             throw $refusal;
@@ -158,9 +160,12 @@ final class DbalVendingMachineRepository implements VendingMachineRepository
     {
         $version = $this->connection()->fetchOne('SELECT version FROM vending_machines WHERE id = ?', [$machineId->toString()]);
 
+        $isNotStored = false === $version;
+        $isAnInteger = is_int($version);
+
         return match (true) {
-            false === $version => null,
-            is_int($version) => $version,
+            $isNotStored => null,
+            $isAnInteger => $version,
             default => throw new UnexpectedValueException('the stored version is not an integer'),
         };
     }
