@@ -20,7 +20,7 @@ flowchart LR
             app["Application: commands, queries, handlers,<br/>Dispenser port, subscriber"]
             dom["Domain: VendingMachine aggregate, value objects,<br/>change maker, events, exceptions, repository interface"]
         end
-        port["Port: CommandBus, QueryBus, EventBus"]
+        port["Port: CommandBus, QueryBus, EventBus,<br/>Command and Query markers"]
         sk["SharedKernel: AggregateRoot, DomainEvent"]
     end
     subgraph Infrastructure["Infrastructure (driven adapters)"]
@@ -90,7 +90,7 @@ A refusal at any step is a named exception ([ADR 0002](adr/0002-named-exceptions
 
 | Port (Core) | Adapter | Notes |
 |---|---|---|
-| `CommandBus`, `QueryBus`, `EventBus` | `MessengerCommandBus`, `MessengerQueryBus`, `MessengerEventBus` | Synchronous; unwrap Messenger's exception so callers see the domain's own. |
+| `CommandBus`, `QueryBus`, `EventBus` | `MessengerCommandBus`, `MessengerQueryBus`, `MessengerEventBus` | Synchronous; unwrap Messenger's exception so callers see the domain's own. Each bus takes only its own messages: `Command`, `Query<TResult>`, `DomainEvent` ([ADR 0008](adr/0008-commands-are-typed-by-a-marker-interface.md)). |
 | `VendingMachineRepository` | `JsonFileVendingMachineRepository`, `InMemoryVendingMachineRepository` | One contract test runs against both. |
 | `Dispenser` | `ConsoleDispenser` | A tray emptied after each token into one `->` line. |
 | — (driving side) | `RunCommand`, `StatusCommand` | The console is the only driving adapter today. |

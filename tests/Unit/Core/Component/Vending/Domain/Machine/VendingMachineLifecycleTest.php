@@ -12,6 +12,7 @@ use App\Core\Component\Vending\Domain\Event\MachineServiced;
 use App\Core\Component\Vending\Domain\Event\ProductVended;
 use App\Core\Component\Vending\Domain\Machine\ServiceInstructions;
 use App\Core\Component\Vending\Domain\Product\Selector;
+use App\Core\SharedKernel\DomainEvent;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
@@ -29,7 +30,7 @@ final class VendingMachineLifecycleTest extends TestCase
 
         self::assertSame(
             [CoinInserted::class, ProductVended::class, CoinInserted::class, CoinsReturned::class, MachineServiced::class],
-            array_map(static fn(object $event): string => $event::class, $machine->pullDomainEvents()),
+            array_map(static fn(DomainEvent $event): string => $event::class, $machine->pullDomainEvents()),
         );
         self::assertSame([], $machine->pullDomainEvents());
     }

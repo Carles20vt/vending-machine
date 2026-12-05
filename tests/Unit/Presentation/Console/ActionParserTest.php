@@ -8,6 +8,7 @@ use App\Core\Component\Vending\Application\Command\InsertCoin;
 use App\Core\Component\Vending\Application\Command\ReturnCoins;
 use App\Core\Component\Vending\Application\Command\SelectProduct;
 use App\Core\Component\Vending\Application\Command\ServiceMachine;
+use App\Core\Port\Command;
 use App\Presentation\Console\ActionParser;
 use App\Presentation\Console\CannotParseAction;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -17,7 +18,7 @@ use PHPUnit\Framework\TestCase;
 final class ActionParserTest extends TestCase
 {
     /**
-     * @return iterable<string, array{string, object}>
+     * @return iterable<string, array{string, Command}>
      */
     public static function actions(): iterable
     {
@@ -37,7 +38,7 @@ final class ActionParserTest extends TestCase
     }
 
     #[DataProvider('actions')]
-    public function test_a_token_becomes_its_command(string $token, object $command): void
+    public function test_a_token_becomes_its_command(string $token, Command $command): void
     {
         self::assertEquals($command, new ActionParser()->commandFor($token, 'machine-1'));
     }

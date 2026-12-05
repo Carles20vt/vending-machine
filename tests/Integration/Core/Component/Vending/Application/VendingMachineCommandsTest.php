@@ -21,6 +21,7 @@ use App\Core\Component\Vending\Domain\Machine\MachineId;
 use App\Core\Component\Vending\Domain\Machine\VendingMachine;
 use App\Core\Component\Vending\Domain\Machine\VendingMachineRepository;
 use App\Core\Component\Vending\Domain\Product\Selector;
+use App\Core\Port\Command;
 use App\Infrastructure\Persistence\InMemory\InMemoryVendingMachineRepository;
 use Closure;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -151,7 +152,7 @@ final class VendingMachineCommandsTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{class-string<Throwable>, object}>
+     * @return iterable<string, array{class-string<Throwable>, Command}>
      */
     public static function commandsWithInvalidInput(): iterable
     {
@@ -168,7 +169,7 @@ final class VendingMachineCommandsTest extends TestCase
      * @param class-string<Throwable> $expectedRefusal
      */
     #[DataProvider('commandsWithInvalidInput')]
-    public function test_invalid_input_is_refused_before_the_machine_is_loaded(string $expectedRefusal, object $command): void
+    public function test_invalid_input_is_refused_before_the_machine_is_loaded(string $expectedRefusal, Command $command): void
     {
         $repository = new RepositoryCountingLoads(new InMemoryVendingMachineRepository());
         $application = $this->installedApplication(repository: $repository);

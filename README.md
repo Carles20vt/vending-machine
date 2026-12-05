@@ -90,7 +90,7 @@ Test doubles are hand-written stubs; no mocking framework. CI runs `make qa` and
 
 ## How it was built
 
-Spec-driven, in six iterations, each a pull request with its plan in [docs/plans/](docs/plans/) ([process](docs/process.md)):
+Spec-driven, in seven iterations, each a pull request with its plan in [docs/plans/](docs/plans/) ([process](docs/process.md)):
 
 - The specification and each plan were written and approved before any code.
 - From the domain iteration on, each plan went through an architecture review, and every pull request through a code review, by a reviewer without prior context; every finding was accepted or rejected by the developer, and the plans record which.

@@ -1,6 +1,6 @@
 # ADR 0006 — Lightweight CQRS with three buses
 
-- **Status:** accepted
+- **Status:** accepted; decision 1 superseded by ADR 0008
 - **Date:** 2026-12-05
 
 ## Context

@@ -7,6 +7,7 @@ namespace App\Presentation\Console;
 use App\Core\Component\Vending\Application\Command\InsertCoin;
 use App\Core\Component\Vending\Domain\Coin\Coin;
 use App\Core\Component\Vending\Domain\Exception\VendingMachineException;
+use App\Core\Port\Command as ApplicationCommand;
 use App\Core\Port\CommandBus;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -112,7 +113,7 @@ final class RunCommand extends Command
         }
     }
 
-    private function giveBackIfACoin(object $command): void
+    private function giveBackIfACoin(ApplicationCommand $command): void
     {
         $isARealCoin = $command instanceof InsertCoin && $command->coinMinorUnits > 0;
         if (!$isARealCoin) {

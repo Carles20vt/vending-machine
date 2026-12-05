@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Bus\Messenger;
 
+use App\Core\Port\Command;
+use App\Core\Port\Query;
+use App\Core\SharedKernel\DomainEvent;
 use Symfony\Component\Messenger\Handler\HandlerDescriptor;
 use Symfony\Component\Messenger\Handler\HandlersLocator;
 use Symfony\Component\Messenger\MessageBus;
@@ -13,11 +16,15 @@ use Symfony\Component\Messenger\Middleware\HandleMessageMiddleware;
  * Builds the three synchronous buses from the handlers it is given. It knows
  * no use case: the composition root (config/services.php, and the tests) maps
  * each message class to its handlers.
+ *
+ * Messenger also routes by parent class and interface: a key such as
+ * Command::class would reach every command. Map concrete classes only
+ * (ADR 0008).
  */
 final class MessengerBusFactory
 {
     /**
-     * @param array<class-string, callable> $handlersByCommand exactly one handler per command
+     * @param array<class-string<Command>, callable> $handlersByCommand exactly one handler per command
      */
     public static function commandBus(array $handlersByCommand): MessengerCommandBus
     {
@@ -25,7 +32,7 @@ final class MessengerBusFactory
     }
 
     /**
-     * @param array<class-string, callable> $handlersByQuery exactly one handler per query
+     * @param array<class-string<Query<*>>, callable> $handlersByQuery exactly one handler per query
      */
     public static function queryBus(array $handlersByQuery): MessengerQueryBus
     {
@@ -33,7 +40,7 @@ final class MessengerBusFactory
     }
 
     /**
-     * @param array<class-string, list<callable>> $subscribersByEvent zero or more subscribers per event
+     * @param array<class-string<DomainEvent>, list<callable>> $subscribersByEvent zero or more subscribers per event
      */
     public static function eventBus(array $subscribersByEvent): MessengerEventBus
     {

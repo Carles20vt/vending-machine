@@ -9,3 +9,6 @@ parameters:
         - behat.dist.php
         - .php-cs-fixer.dist.php
     tmpDir: var/cache/phpstan
+    phpunit:
+        # Checks every data provider row against the test's parameter types.
+        dataProviderData: true

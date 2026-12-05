@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Core\Component\Vending\Application\Command;
 
+use App\Core\Port\Command;
+
 /**
  * Puts a new machine into service from its configuration (BR-21).
  * Primitives only: the handler builds and validates the value objects.
  */
-final readonly class InstallMachine
+final readonly class InstallMachine implements Command
 {
     /**
      * @param list<array{minorUnits: int, dispensable: bool}>                                                      $denominations

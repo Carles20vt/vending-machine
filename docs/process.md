@@ -30,6 +30,7 @@ Each iteration is one pull request with its plan in [`docs/plans/`](plans/):
 | VM-3 | `feature/VM-3-infrastructure-cli` | JSON file repository with a shared contract test, console adapter, configuration presets and acceptance scenarios. |
 | VM-4 | `feature/VM-4-delivery` | Production image, final README, [architecture overview](architecture.md), ADR review and polish. |
 | VM-5 | `feature/VM-5-control-flow` | The *Control flow* convention (guard clauses, `match`, one level of nesting) and a behaviour-preserving refactor to it, guarded by characterisation tests. |
+| VM-6 | `feature/VM-6-command-type` | Commands typed by a `Command` marker interface beside `Query` (ADR 0008); no `object` left standing for a command. |
 
 ## Cycle of an iteration
 

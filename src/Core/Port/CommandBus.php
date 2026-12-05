@@ -10,5 +10,5 @@ namespace App\Core\Port;
  */
 interface CommandBus
 {
-    public function dispatch(object $command): void;
+    public function dispatch(Command $command): void;
 }

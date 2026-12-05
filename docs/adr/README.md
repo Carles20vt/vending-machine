@@ -9,5 +9,6 @@ Each record states one decision, its context, its consequences and the alternati
 | [0003](0003-money-and-configurable-coin-sets.md) | Money and coin sets | Integer minor units, no floats; the coin set and what is dispensable are configuration. |
 | [0004](0004-change-calculation-over-bounded-stock.md) | Change calculation | Fewest coins by dynamic programming over the coins actually in stock, where greedy fails. |
 | [0005](0005-domain-events-record-what-leaves-the-machine.md) | Domain events | Commands return nothing; events record what leaves the machine and drive the `Dispenser` after the save. |
-| [0006](0006-lightweight-cqrs-with-three-buses.md) | Three buses | Command, query and event buses as Core ports, Symfony Messenger behind them. |
+| [0006](0006-lightweight-cqrs-with-three-buses.md) | Three buses | Command, query and event buses as Core ports, Symfony Messenger behind them. Decision 1 superseded by 0008 for commands. |
 | [0007](0007-console-adapter-and-json-file-persistence.md) | Console and JSON file | `bin/vending` grammar, output and exit codes; one JSON file per machine, a lock file and an atomic rename. |
+| [0008](0008-commands-are-typed-by-a-marker-interface.md) | Typed commands | Every command implements the `Command` marker in `Core/Port`, next to `Query`; the command bus takes only it. |
