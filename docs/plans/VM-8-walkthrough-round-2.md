@@ -7,8 +7,8 @@ key: VM-8
 
 ## Status & Timestamps
 
-- **Created:** 2026-12-05 17:57 · **Executed:** 2026-12-05 18:06 · **Verified:** —
-- **Branch:** feature/VM-8-walkthrough-round-2 · **State:** executed · **Verification evidence:** `make qa` (Docker) and `make prod-check` on both stores green locally; DOD-01 to DOD-03; review PRR-01 to PRR-05 resolved
+- **Created:** 2026-12-05 17:57 · **Executed:** 2026-12-05 18:06 · **Verified:** 2026-12-05 18:31
+- **Branch:** feature/VM-8-walkthrough-round-2 · **State:** verified · **Verification evidence:** CI green on pull request #9 (`make qa`, `make prod-check`); review PRR-01 to PRR-05 resolved; merged with `--no-ff` (`44dbeac`)
 
 ## Revision History
 
@@ -116,8 +116,8 @@ Open questions, each with the recommended answer:
 - [x] DOC-04 README "Try every option" generated from real runs, with B4 and B5; `process.md` VM-8 row; iteration count (Q8, AR-05)
 
 ### Verification & Closure (VER)
-- [ ] VER-01 `make qa` and `make prod-check` green in CI on the pull request
-- [ ] VER-02 Pull request review resolved and merged with `--no-ff`
+- [x] VER-01 `make qa` and `make prod-check` green in CI on the pull request
+- [x] VER-02 Pull request review resolved and merged with `--no-ff`
 
 ### Definition of Done (DOD)
 - [x] DOD-01 Every command in "Try every option" run on a fresh state directory gives the output the README shows
