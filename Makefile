@@ -7,9 +7,12 @@ RUN ?= docker compose run --rm --no-deps app
 export HOST_UID := $(shell id -u)
 export HOST_GID := $(shell id -g)
 
+PROD_IMAGE := vending-machine:prod
+DEMO_SEQUENCES := "1, 0.25, 0.25, GET-SODA" "0.10, 0.10, RETURN-COIN" "1, GET-WATER"
+
 .DEFAULT_GOAL := help
 
-.PHONY: help build install composer-check test test-unit test-integration test-acceptance coverage stan cs cs-fix arch qa hooks reset
+.PHONY: help build install composer-check test test-unit test-integration test-acceptance coverage stan cs cs-fix arch qa hooks reset prod demo prod-check
 
 help: ## Show the available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -51,6 +54,22 @@ arch: ## Check the architecture dependency rules (Deptrac)
 	$(RUN) vendor/bin/deptrac analyse --no-progress --fail-on-uncovered
 
 qa: composer-check cs stan arch test ## Run every quality gate
+
+prod: ## Build the production image (vending-machine:prod)
+	docker build --target prod -t $(PROD_IMAGE) .
+
+demo: prod ## Run the challenge examples and the status on the production image
+	@volume=vending-demo-$$$$; \
+	for sequence in $(DEMO_SEQUENCES); do \
+		echo "\$$ vending run \"$$sequence\""; \
+		docker run --rm -v $$volume:/app/var/state $(PROD_IMAGE) run "$$sequence"; \
+	done; \
+	echo "\$$ vending status"; \
+	docker run --rm -v $$volume:/app/var/state $(PROD_IMAGE) status; \
+	docker volume rm $$volume > /dev/null
+
+prod-check: prod ## Check the exact output of the challenge examples on the production image
+	scripts/check-prod-image.sh $(PROD_IMAGE)
 
 reset: ## Delete the stored machines; each one is installed again from its preset on first use
 	rm -rf var/state

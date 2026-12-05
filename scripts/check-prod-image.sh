@@ -1,0 +1,35 @@
+#!/bin/sh
+# Runs the challenge examples on the production image and compares the exact
+# output. It catches packaging faults (missing files, class map, permissions);
+# the behaviour itself is proven by the test suites.
+set -eu
+
+image="${1:?usage: check-prod-image.sh <image>}"
+volume="vending-prod-check-$$"
+trap 'docker volume rm "$volume" > /dev/null 2>&1 || true' EXIT
+
+failures=0
+check() {
+    sequence="$1"
+    expected="$2"
+    errors="$(mktemp)"
+    if actual="$(docker run --rm -v "$volume:/app/var/state" "$image" run "$sequence" 2> "$errors")"; then
+        status=0
+    else
+        status=$?
+    fi
+    if [ "$status" -ne 0 ] || [ "$actual" != "$expected" ] || [ -s "$errors" ]; then
+        echo "FAIL  run \"$sequence\": exit $status, output \"$actual\", expected \"$expected\"" >&2
+        cat "$errors" >&2
+        failures=$((failures + 1))
+    else
+        echo "ok    run \"$sequence\"  $actual"
+    fi
+    rm -f "$errors"
+}
+
+check "1, 0.25, 0.25, GET-SODA" "-> SODA"
+check "0.10, 0.10, RETURN-COIN" "-> 0.10, 0.10"
+check "1, GET-WATER" "-> WATER, 0.25, 0.10"
+
+[ "$failures" -eq 0 ]
