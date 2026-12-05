@@ -35,7 +35,8 @@ final class CannotSellProduct extends VendingMachineException
 
 - Each reason exposes a stable `errorCode()`, so adapters (the CLI today, HTTP tomorrow) can translate errors without parsing messages.
 - An error code names the reason, not the action (`SLOT_QUANTITY_EXCEEDS_CAPACITY`, never `SERVICE_…`): the same reason has the same code in every exception class.
-- The facts behind a refusal are exposed through `context()`, a map of scalars.
+- The facts behind a refusal are exposed through `context()`, a map of scalars, in machine-readable units (minor units, codes).
+- Messages are for people and logs: they write value objects with `describe()` (`1.50`, `WATER`), never `minorUnits()`. Every value object that appears in a message has `describe()`; it is an explicit method, not `__toString()`, so it never runs by accident.
 - The domain validates every invariant **before** changing any state, so an exception always leaves the aggregate untouched.
 - `\Throwable` is caught only at the outermost adapter, never in the Core.
 - The decision and its alternatives are recorded in [ADR 0002](adr/0002-named-exceptions-for-error-handling.md).
@@ -56,6 +57,7 @@ final class CannotSellProduct extends VendingMachineException
 
 - Test method names are sentences in `snake_case` that describe the behaviour: `test_it_…`.
 - Acceptance scenarios are named after the acceptance criterion they cover (`AC-03`), so every criterion of the spec traces to a test.
+- Test doubles are hand-written stubs in `tests/Double/` that implement the port. Mocking frameworks (`createMock`, Mockery, Prophecy) are not used: a stub does only what the test consciously needs, and tests assert outcomes, not calls.
 
 ## Git
 

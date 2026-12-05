@@ -34,7 +34,7 @@ make reset                                    # forget every machine
 
 In Docker, prefix the commands with `docker compose run --rm app`.
 
-- **Actions:** coin amounts (`0.05`, `0.10`, `0.25`, `1`), `GET-WATER`, `GET-JUICE`, `GET-SODA`, `RETURN-COIN` and `SERVICE [<SELECTOR>=units …] [<coin>=count …]`, separated by commas.
+- **Actions:** coin amounts (`0.05`, `0.10`, `0.25`, `1`), `GET-WATER`, `GET-JUICE`, `GET-SODA`, `RETURN-COIN` and `SERVICE [<SELECTOR>=units …] [<coin>=count …]`, separated by commas or new lines.
 - **Output:** what leaves the machine on standard output (`-> …`), refusals on standard error (`! <message> [<ERROR_CODE>]`). A refused action does not stop the sequence.
 - **Exit codes:** `0` the sequence ran (refusals included), `1` storage failure, `2` usage error.
 - **State:** each machine is stored in `var/state/<id>.json` (`VENDING_STATE_DIR` to change it) and installed from its preset in `config/machines.php` the first time it is used.

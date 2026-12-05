@@ -27,6 +27,7 @@ interface VendingMachineRepository
     /**
      * @throws CannotSaveMachine
      * @throws CannotFindMachine when a loaded machine's id is no longer stored
+     * @throws CannotLoadMachine when the stored state needed to check the version cannot be read back
      */
     public function save(VendingMachine $machine): void;
 }

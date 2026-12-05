@@ -38,6 +38,19 @@ key: VM-3
   - A storage failure in the middle of a sequence prints the pending response (a refused coin given back) and stops with exit code 1.
   - Exit codes, standard input and the status screen are also covered by a PHPUnit test of the console through the real wiring.
 
+### Revision 3 — 2026-12-05 11:08
+
+- **Requested:** pull request review (REQUEST CHANGES, 0 🛑 · 3 ⚠️ · 5 💡). PRR-01, PRR-03, PRR-05 and PRR-06 accepted; PRR-02 and PRR-04 accepted in part; PRR-07 accepted as documentation; PRR-08 rejected by the developer (the usage errors are caught by class, and ADR 0002 makes them extend the base on purpose; the real defect was PRR-03).
+- **Result:**
+  - Value objects have `describe()` for messages and logs (`1.50`, `WATER`); every exception message uses it, and `context()` keeps minor units (PRR-01).
+  - A `SERVICE` that sets a slot or tube twice is refused with `SERVICE_TARGET_IS_REPEATED`; a comma after `SERVICE` keeps ending the token, as the grammar says (PRR-02).
+  - Exit code 1 only for storage failures; an invalid preset propagates as a configuration bug (PRR-03).
+  - Storage failures keep the PHP warning as their reason, and a failed write removes its temporary file; no `fsync`, recorded in ADR 0007 (PRR-04).
+  - `VendingMachineRepository::save` declares `CannotLoadMachine` (PRR-05).
+  - New lines separate actions as commas do (PRR-06).
+  - ADR 0007 records that a concurrent conflict refuses the action without retry, and how to evolve it (PRR-07).
+  - Test doubles are hand-written stubs, never mocking frameworks; recorded in `conventions.md` with the `describe()` rule.
+
 ## Table of Contents
 
 1. Description · 2. Relevant Facts · 3. Implementation Nuances · 4. Plan of Action · 5. Implementation Checklist
@@ -179,6 +192,16 @@ Quoted from spec 0001; this text is never edited. This iteration makes the machi
 ### Documentation (DOC)
 - [x] DOC-01 ADR 0007 (2026-12-05 10:45)
 - [x] DOC-02 ADR 0002 table and README usage section (2026-12-05 10:45)
+
+### Pull Request Review Items (PRR)
+- [x] PRR-01 Messages describe amounts in units with `describe()` (2026-12-05 11:08)
+- [x] PRR-02 A service that sets a target twice is refused (2026-12-05 11:08)
+- [x] PRR-03 Exit code 1 for storage failures only (2026-12-05 11:08)
+- [x] PRR-04 Storage failures keep their cause; no temporary file left (2026-12-05 11:08)
+- [x] PRR-05 `save` declares `CannotLoadMachine` (2026-12-05 11:08)
+- [x] PRR-06 New lines separate actions (2026-12-05 11:08)
+- [x] PRR-07 Conflict without retry documented in ADR 0007 (2026-12-05 11:08)
+- [x] PRR-08 Rejected: usage errors keep extending the base exception (2026-12-05 11:08)
 
 ### Verification & Closure (VER)
 - [ ] VER-01 `make qa` green in CI on the pull request
